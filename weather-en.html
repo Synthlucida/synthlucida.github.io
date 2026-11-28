@@ -1299,14 +1299,14 @@
       if(group !== "rain" && group !== "storm" && precipNow < 0.2 && todayProb < 30 && wind < 25 && temp >= 12 && temp <= 28){
         items.push({ name:"Skating", icon:"skate", ok:true });
       }
-      if(precipNow < 0.5 && todayProb < 55 && wind < 45 && temp >= -8 && temp <= 32){
+      if(precipNow < 0.5 && todayProb < 55 && wind < 45 && temp >= 3 && temp <= 32){
         items.push({ name:"Hiking", icon:"hike", ok:true });
       }
       if(group === "snow" && temp <= 2 && temp >= -10 && wind < 40){
         items.push({ name:"Sledging", icon:"snow", ok:true });
       }
       // more forgiving catch-all so mild rain, wind or cloudy days still get a real suggestion
-      if(precipNow < 2 && todaySum < 10 && wind < 55 && temp >= -10 && temp <= 34){
+      if(precipNow < 2 && todaySum < 10 && wind < 55 && temp >= -2 && temp <= 34){
         items.push({ name:"A walk", icon:"walk", ok:true });
       }
       // when it's not nice enough for the above but still not severe, offer an indoor-ish tip
@@ -1346,7 +1346,7 @@
   }
   function hikeOkDay(data,i){
     var g = dayGroup(data,i);
-    return g !== "storm" && dayProb(data,i) < 55 && dayWindMax(data,i) < 45 && dayTmax(data,i) <= 32 && dayTmin(data,i) >= -8;
+    return g !== "storm" && dayProb(data,i) < 55 && dayWindMax(data,i) < 45 && dayTmax(data,i) >= 5 && dayTmax(data,i) <= 32 && dayTmin(data,i) >= -8;
   }
   function campDayOk(data,i){
     return !(dayProb(data,i) > 50 || dayGroup(data,i) === "storm" || dayTmin(data,i) < 4);
@@ -2325,7 +2325,12 @@
     // out of mushroom season (May–November; shifted by half a year in the southern hemisphere) hide mushroom foraging entirely
     var mushMonth = new Date().getMonth(); // 0 = January
     if(mushData.latitude != null && mushData.latitude < 0) mushMonth = (mushMonth + 6) % 12;
-    if(mushMonth < 4 || mushMonth > 10) return null;
+    var mushDay = new Date().getDate();
+    // sezóna 1. 5. – 15. 11.; na konci listopadu už na houby nikdo nechodí
+    if(mushMonth < 4 || mushMonth > 10 || (mushMonth === 10 && mushDay > 15)) return null;
+    // ani v sezóně nemá smysl houbaření nabízet, když je dnes pořádná zima
+    if(forecastData && forecastData.daily && forecastData.daily.temperature_2m_max &&
+       typeof forecastData.daily.temperature_2m_max[0] === "number" && forecastData.daily.temperature_2m_max[0] < 5) return null;
     var d = mushData.daily;
     var n = d.time.length;
     var pastDays = Math.max(0, n - 1); // poslední den je "dnes/zítra" (forecast_days:1), ten do bilance nepočítáme
