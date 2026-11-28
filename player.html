@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1a0033">
 <!-- VERZE APPKY: meni se spustenim zvysit_verzi.bat. Zobrazuje se dole v napovede (i). -->
-<meta name="app-version" content="2.9.7">
+<meta name="app-version" content="2.9.8">
 <!-- Oznámení o aktualizaci: už tady (než appka cokoli uloží) se zjistí, jestli tu byl uživatel už dřív -->
 <script>
 /* iPhone / iPad: co zařízení neumí (zjištěno hned na začátku). Jinde než na iOS je vše false. */
@@ -101,6 +101,7 @@
   /* Upravené NEON téma s ambientní animací */
   body.theme-neon { 
     --bg-color-2: #000010;
+    animation: neonBreathe 12s ease-in-out infinite;
     will-change: background;
     --bg-color-1: #1a0033; 
     --accent-color: #00f0ff; 
@@ -1598,7 +1599,7 @@
   .track-locate-btn:hover svg { transform: scale(1.12) rotate(-8deg); }
   .track-locate-btn:active { transform: translateY(1px) scale(0.95); box-shadow: 0 0 calc(5px * var(--gb)) color-mix(in srgb, var(--accent-color) var(--glow-pct), transparent),  inset 0 1px 3px rgba(0,0,0,0.4); }
   .track-locate-btn:focus-visible { outline: 1px solid var(--accent-color); outline-offset: 2px; }
-  .playlist li.locate-flash { animation: locateFlash 2s ease-out; }
+  .playlist li.locate-flash, #myfiles-list li.locate-flash { animation: locateFlash 2s ease-out; }
   @keyframes locateFlash {
     0%, 35% { background: rgba(255,255,255,0.22); box-shadow: inset 0 0 0 1px var(--accent-color), 0 0 calc(12px * var(--gb)) color-mix(in srgb, var(--accent-color) var(--glow-pct), transparent); }
     100% { box-shadow: inset 0 0 0 1px transparent, 0 0 0 transparent; }
@@ -3819,6 +3820,8 @@
   /* Úsporné volby (třídy na body nastavuje SETUP) */
   body.opt-noanim *, body.opt-noanim *::before, body.opt-noanim *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
   body.opt-noanim .ambient-blobs, body.opt-noanim::before { display: none !important; }
+  /* Vypnuté ANIMACE (i ÚSPORNÝ REŽIM): NEON se nemění a zůstane ve výchozích barvách (animace je přímo na body, pravidlo výše ji nechytí) */
+  body.opt-noanim.theme-neon { animation: none !important; }
   /* Výjimka: srdíčka u POSLAT KLID (SEND CALM) v dechovém cvičení / SPOLEČNĚ se animují vždy - vypnuté ANIMACE ani ÚSPORNÝ REŽIM jim animaci nevypínají. */
   body.opt-noanim .together-hearts .together-heart { animation-duration: 3.2s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
   @media (prefers-reduced-motion: reduce) { body.opt-noanim .together-hearts .together-heart { animation-duration: 1.6s !important; } }
@@ -4003,6 +4006,20 @@
   @media (max-height: 520px) { .pl-pq-btn { top: 52px; } .pl-pqlist-btn { top: 73px; } } /* nízký displej (telefon na šířku) = nízký seznam */
   .pl-pq-btn.pq-on { opacity: 1; filter: drop-shadow(0 0 5px var(--accent-color)); }
   .pl-pqlist-btn { overflow: visible; }
+  /* 👍 pod frontou: oblíbená skladba pro chytré náhodné přehrávání (aktivní jen se zapnutým 🔀) */
+  .pl-like-btn { top: 122px; }
+  .pl-like-btn::after { inset: -6px -3px -9px -12px; }
+  /* nízký displej (telefon na šířku): seznam má jen ~100 px - čtyři tlačítka pod hledáním se sesunou blíž k sobě, ať se 👍 vejde */
+  @media (max-height: 520px) {
+    .pl-sort-btn { top: 20px; } .pl-pq-btn { top: 39px; } .pl-pqlist-btn { top: 58px; } .pl-like-btn { top: 77px; }
+    .pl-find-btn { max-width: 14px; }
+    /* plochy pro prst se nesmí překrývat se sousedním tlačítkem */
+    #pl-find-btn::after, .pl-sort-btn::after, .pl-pq-btn::after, .pl-pqlist-btn::after, .pl-like-btn::after { top: -2px; bottom: -2px; }
+  }
+  .pl-like-btn:disabled { opacity: 0.28; cursor: default; filter: none; }
+  .pl-like-btn.liked { opacity: 1; filter: drop-shadow(0 0 5px var(--accent-color)); }
+  .pl-like-btn.liked svg path { fill: currentColor; fill-opacity: 0.35; }
+  .pl-like-btn.liked:disabled { opacity: 0.45; }
   .pq-count { position: absolute; bottom: -5px; right: -4px; min-width: 10px; height: 10px; padding: 0 2px; box-sizing: border-box; border-radius: 5px; background: var(--accent-color); color: #000; font: 700 7px/10px Arial, sans-serif; text-align: center; pointer-events: none; }
   .pq-count[hidden] { display: none; }
   .playlist-wrap.pq-mode .playlist { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 45%, transparent); border-radius: 6px; }
@@ -4409,6 +4426,7 @@
   <button type="button" class="pl-find-btn pl-sort-btn" id="pl-sort-btn" onclick="cycleListSort()" aria-label="Sort this playlist" title="Sort this playlist" data-i18n-aria="plsort_btn"></button>
   <button type="button" class="pl-find-btn pl-pq-btn" id="pl-pq-btn" onclick="togglePlayQueueMode()" aria-pressed="false" aria-label="Queue mode: tap tracks to add them to the play queue" title="Queue mode: tap tracks to add them to the play queue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h12M3 11h12M3 16.5h7"/><path d="M17.5 13.5v8M13.5 17.5h8"/></svg></button>
   <button type="button" class="pl-find-btn pl-pqlist-btn" id="pl-pqlist-btn" onclick="openPlayQueueWindow()" aria-label="Show the play queue" title="Show the play queue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke-width="3.2"/></svg><span class="pq-count" id="pq-count" hidden></span></button>
+  <button type="button" class="pl-find-btn pl-like-btn" id="pl-like-btn" onclick="toggleShuffleLike()" aria-pressed="false" disabled aria-label="Like this track (works with shuffle on)" title="Like this track (works with shuffle on)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V21H3.5V10.5z"/><path d="M7 10.5l4.2-7.2c1.3 0 2.3 1 2.3 2.3v3.9h5.3a2.2 2.2 0 0 1 2.2 2.6l-1.3 6.9a2.2 2.2 0 0 1-2.2 1.8H7"/></svg></button>
   <div class="f3-grip" id="f3-grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Drag to resize the playlist" title="Drag to resize · double-tap = automatic height"><span></span></div>
   <div class="pl-sb" id="pl-sb" aria-hidden="true"><div class="pl-sb-thumb" id="pl-sb-thumb"></div></div>
   <div class="glow-fader" id="glow-fader" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Glow intensity" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="2 / 3" title="Glow intensity: 3 levels (drag up/down, scroll or arrow keys; tap the sun to reset)">
@@ -4737,7 +4755,7 @@
 
     <div class="main-guide-section">
       <h4 data-i18n="h_playback">Playback</h4>
-      <p data-i18n="p_playback">Use the center button to play or pause the current track, and ⏭ to skip to the next one. Tap 🔀 to shuffle the playlist or 🔁 to repeat the current track. Shuffle 🔀 (and the 🎲) is smart: it remembers the last 50 tracks you played (even after you close the player), doesn't bring back tracks you heard recently in the same playlist, and tracks you really listen to often come up a little more often. Drag the progress bar to seek to any point, and use the slider to adjust the volume. The 🔆 button underneath keeps your screen from dimming or locking while it's on, so playback stays visible during a session — tap it again to let your screen sleep normally. Browsing a different playlist than the one that's playing? Tap the 🔍 next to the time to jump straight back to the playing track - the main window switches to its playlist (or to MY PLAYLIST), scrolls to the track and makes it light up for a moment. Tracks with “special” in their name or description are marked with a ★ and a highlight in the lists. They are there to add variety to a playlist — they can be faster, have a higher BPM, or step outside the classic chillout style — so they are always skipped — when playing in order, with ⏭, in shuffle 🔀 and with the dice. Play them yourself by tapping them. In MY PLAYLIST they play like any other track, so you can build a playlist of them.</p>
+      <p data-i18n="p_playback">Use the center button to play or pause the current track, and ⏭ to skip to the next one. Tap 🔀 to shuffle the playlist or 🔁 to repeat the current track. Shuffle 🔀 (and the 🎲) is smart: it remembers the last 50 tracks you played (even after you close the player), doesn't bring back tracks you heard recently in the same playlist, and tracks you really listen to often come up a little more often. With shuffle on, tap 👍 under the queue buttons next to the list and the playing track will come up 2× more often still; tap again to cancel. Drag the progress bar to seek to any point, and use the slider to adjust the volume. The 🔆 button underneath keeps your screen from dimming or locking while it's on, so playback stays visible during a session — tap it again to let your screen sleep normally. Browsing a different playlist than the one that's playing? Tap the 🔍 next to the time to jump straight back to the playing track - the main window switches to its playlist (or to MY PLAYLIST), scrolls to the track and makes it light up for a moment. Tracks with “special” in their name or description are marked with a ★ and a highlight in the lists. They are there to add variety to a playlist — they can be faster, have a higher BPM, or step outside the classic chillout style — so they are always skipped — when playing in order, with ⏭, in shuffle 🔀 and with the dice. Play them yourself by tapping them. In MY PLAYLIST they play like any other track, so you can build a playlist of them.</p>
     </div>
 
     <div class="main-guide-section">
@@ -4802,7 +4820,7 @@
 
     <div class="main-guide-section">
       <h4 data-i18n="h_playqueue">Play queue (play next)</h4>
-      <p data-i18n="p_playqueue">Want to hear a particular track next without changing your playlist? On the left of the track list, below search and sort, there are two queue buttons. Tap the first one (list with +) to turn on QUEUE MODE - it lights up and tapping a track now adds it to the queue instead of playing it; the track gets highlighted with its number in the queue. Tap a highlighted track again to take it out. You can queue tracks from any list - ASMR, PIANO, CHILL, your playlists and files from My Files, or My Playlist - and mix them freely. Turn QUEUE MODE off with the same button to play tracks by tapping again. When the current track ends (or you press next), the queued tracks play one after another in the order you added them; once the queue is empty, playback returns to the playlist you were listening to and carries on right after the track where it left off. You can also add tracks from the search in this playlist (the magnifier on the left): every result has a ＋ button next to ▶ - the search window stays open, so you can add several tracks in a row; a queued track shows its number instead (tap it to take it out). The second button (list) opens the queue window: you can move tracks up and down with ▲▼, remove one with ✖, or wipe the whole queue with CLEAR QUEUE. ASMR tracks in the queue (from ASMR, or your own files with “asmr” in the name) also have a 🎧 button - it uses the track as the second layer (ASMR MIX) on top of whatever is playing; ASMR MIX also opens the queue window when the current list has nothing to layer. The queue is remembered, so if you close the app it continues the next time you listen. Tip: you can build a queue even when nothing is playing - just press ▶ and it starts with the first queued track.</p>
+      <p data-i18n="p_playqueue">Want to hear a particular track next without changing your playlist? On the left of the track list, below search and sort, there are two queue buttons. Tap the first one (list with +) to turn on QUEUE MODE - it lights up and tapping a track now adds it to the queue instead of playing it; the track gets highlighted with its number in the queue. Tap a highlighted track again to take it out. You can queue tracks from any list - ASMR, PIANO, CHILL, your playlists and files from My Files, or My Playlist - and mix them freely. Turn QUEUE MODE off with the same button to play tracks by tapping again. When the current track ends (or you press next), the queued tracks play one after another in the order you added them; once the queue is empty, playback returns to the playlist you were listening to and carries on right after the track where it left off. You can also add tracks from the search in this playlist (the magnifier on the left): every result has a ＋ button next to ▶ - the search window stays open, so you can add several tracks in a row; a queued track shows its number instead (tap it to take it out). The second button (list) opens the queue window: you can move tracks up and down with ▲▼, remove one with ✖, or wipe the whole queue with CLEAR QUEUE. ASMR tracks in the queue (from ASMR, or your own files with “asmr” in the name) also have a 🎧 button - it uses the track as the second layer (ASMR MIX) on top of whatever is playing; ASMR MIX also opens the queue window when the current list has nothing to layer. The queue is remembered, so if you close the app it continues the next time you listen. Tip: you can build a queue even when nothing is playing - just press ▶ and it starts with the first queued track. Below the two queue buttons there is 👍 for smart shuffle: with shuffle 🔀 on, tap it while a track you like is playing - it lights up and shuffle then picks that track 2× more often (on top of the small bonus for tracks you often listen to). Tap it again next time the track plays to cancel. With shuffle off the button is greyed out.</p>
     </div>
 
     <div class="main-guide-section">
@@ -5910,6 +5928,28 @@
     recentTitles.push(title);
     if (recentTitles.length > RECENT_TRACKS_MAX) recentTitles = recentTitles.slice(-RECENT_TRACKS_MAX);
   }
+  // 👍 (tlačítko pod frontou, jen se zapnutým 🔀): oblíbené skladby mají v náhodném přehrávání ještě 2× větší šanci
+  const SHUFFLE_LIKES_KEY = 'sl-shuffle-likes';
+  const SHUFFLE_LIKE_MULT = 2;
+  let shuffleLikes = null; // Set názvů
+  function loadShuffleLikes() {
+    if (shuffleLikes) return shuffleLikes;
+    shuffleLikes = new Set();
+    try {
+      const a = JSON.parse(localStorage.getItem(SHUFFLE_LIKES_KEY) || '[]');
+      if (Array.isArray(a)) a.forEach(t => { if (typeof t === 'string' && t && t.length <= 300) shuffleLikes.add(t); });
+    } catch (e) { /* ignore */ }
+    return shuffleLikes;
+  }
+  function isShuffleLiked(title) { return !!title && loadShuffleLikes().has(title); }
+  function setShuffleLiked(title, on) {
+    if (!title) return;
+    const set = loadShuffleLikes();
+    if (on) set.add(title); else set.delete(title);
+    let arr = Array.from(set);
+    if (arr.length > 2000) { arr = arr.slice(arr.length - 2000); shuffleLikes = new Set(arr); }
+    try { localStorage.setItem(SHUFFLE_LIKES_KEY, JSON.stringify(arr)); } catch (e) { /* ignore */ }
+  }
   let shufflePlays = null; // { název: počet opravdových poslechů }
   function loadShufflePlays() {
     if (shufflePlays) return shufflePlays;
@@ -5941,11 +5981,13 @@
   function weightedShufflePick(list, pool) {
     if (pool.length <= 1) return pool.length ? pool[0] : -1;
     const counts = pool.map(i => shufflePlayCount(list[i] && list[i].title));
+    const liked = pool.map(i => isShuffleLiked(list[i] && list[i].title));
     let mx = 0;
     counts.forEach(c => { if (c > mx) mx = c; });
-    if (mx <= 0) return pool[Math.floor(Math.random() * pool.length)];
-    const lm = Math.log(1 + mx);
-    const w = counts.map(c => 1 + SHUFFLE_FAV_BOOST * Math.log(1 + c) / lm);
+    if (mx <= 0 && !liked.some(Boolean)) return pool[Math.floor(Math.random() * pool.length)];
+    const lm = Math.log(1 + Math.max(1, mx));
+    // často poslouchané až 1,5×, s 👍 ještě 2× (oblíbená a často hraná tedy až 3×)
+    const w = counts.map((c, k) => (1 + (mx > 0 ? SHUFFLE_FAV_BOOST * Math.log(1 + c) / lm : 0)) * (liked[k] ? SHUFFLE_LIKE_MULT : 1));
     let r = Math.random() * w.reduce((a, b) => a + b, 0);
     for (let k = 0; k < pool.length; k++) { r -= w[k]; if (r < 0) return pool[k]; }
     return pool[pool.length - 1];
@@ -5965,6 +6007,45 @@
     }
     return weightedShufflePick(list, cands);
   }
+  // Název skladby, která opravdu hraje. My Playlist si ho do currentTrackTitle nezapisuje (ten patří seznamům),
+  // proto se u něj bere z položky, která hraje. Používá 👍 i počítání poslechů pro chytrý shuffle.
+  function playingTitleNow() {
+    try {
+      if (customQueueActive && customQueue[customQueueIndex] && customQueue[customQueueIndex].title) return customQueue[customQueueIndex].title;
+    } catch (e) { /* ignore */ }
+    return currentTrackTitle || '';
+  }
+  function syncLikeBtn() {
+    const b = document.getElementById('pl-like-btn');
+    if (!b) return;
+    const title = playingTitleNow();
+    const liked = isShuffleLiked(title);
+    const on = !!shuffleEnabled && !!title;
+    b.disabled = !on;
+    b.classList.toggle('liked', liked);
+    b.setAttribute('aria-pressed', liked ? 'true' : 'false');
+    const cz = guideLang === 'cz';
+    const t = !shuffleEnabled
+      ? (cz ? 'Oblíbená skladba 👍 (funguje se zapnutým náhodným přehráváním 🔀)' : 'Like this track 👍 (works with shuffle 🔀 on)')
+      : !title ? (cz ? 'Oblíbená skladba 👍 (nic nehraje)' : 'Like this track 👍 (nothing is playing)')
+      : liked ? (cz ? 'Oblíbená: náhodné přehrávání ji pouští 2× častěji. Klepnutím zrušíte.' : 'Liked: shuffle plays it 2× more often. Tap to cancel.')
+      : (cz ? 'Oblíbená skladba 👍: náhodné přehrávání ji pak bude pouštět 2× častěji' : 'Like this track 👍: shuffle will then play it 2× more often');
+    if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); }
+  }
+  window.toggleShuffleLike = function () {
+    const title = playingTitleNow();
+    if (!shuffleEnabled || !title) { syncLikeBtn(); return; }
+    const now = !isShuffleLiked(title);
+    setShuffleLiked(title, now);
+    syncLikeBtn();
+    const name = (typeof displayTrackTitle === 'function') ? displayTrackTitle(title) : title;
+    try {
+      showToast(now
+        ? (guideLang === 'cz' ? 'Oblíbená: ' + name + ' – v náhodném přehrávání bude 2× častěji' : 'Liked: ' + name + ' – shuffle will play it 2× more often')
+        : (guideLang === 'cz' ? 'Zrušeno: ' + name + ' už nemá přednost' : 'Removed: ' + name + ' no longer gets priority'), '👍');
+    } catch (e) { /* ignore */ }
+  };
+
   // Náhodná skladba ze seznamu objektů {title,...}: bez "special", bez právě hrající a (pokud to jde) bez nedávno hraných.
   // Jsou-li všechny special, nic se nefiltruje.
   // Skladba, která právě hraje jako DRUHÁ VRSTVA (ASMR MIX): nesmí se vybrat jako další hlavní skladba,
@@ -6053,6 +6134,8 @@
   let sleepFadeMul = 1;
 
   const audio = document.getElementById('audio-player');
+  // 👍 pod frontou: stav podle hrající skladby (viz syncLikeBtn)
+  ['loadstart', 'play', 'pause', 'emptied'].forEach(ev => audio.addEventListener(ev, () => setTimeout(syncLikeBtn, 0)));
   const crossfadeAudio = document.getElementById('audio-player-crossfade');
   let crossfadeDuration = 0; // 0 = vypnuto, jinak 3/6/8/10/15 sekund
   const IOS_NO_VOLUME = !!(window.__slCaps && window.__slCaps.noVolume); // iPhone/iPad: audio.volume se ignoruje
@@ -11062,6 +11145,7 @@
       const dice = document.getElementById('btn-random-mix');
       if (dice && !shuffleEnabled) dice.dataset.used = '0';
       syncRandomMixBtn();
+      try { syncLikeBtn(); } catch (e) { /* ignore */ }
   };
 
   // Kostka vlevo od MUSIC: vybere náhodnou skladbu z PIANO a CHILL (ne z ASMR ani ze sekce F), rovnou ji spustí,
@@ -11117,6 +11201,7 @@
         if (dice) dice.dataset.used = '0';
         syncRandomMixBtn();
       }
+      try { syncLikeBtn(); } catch (e) { /* 👍 jde jen se zapnutým 🔀 */ }
   };
 
   const AUDIO_CACHE_NAME = 'synthlucida-audio-v1'; // musí odpovídat hodnotě v sw.js
@@ -12022,7 +12107,7 @@
     link_weather: { en: "WEATHER", cz: "POČASÍ" },
     link_privacy: { en: "PRIVACY POLICY", cz: "ZÁSADY OCHRANY SOUKROMÍ" },
     h_playback: { en: "Playback", cz: "Přehrávání" },
-    p_playback: { en: "Use the center button to play or pause the current track, and ⏭ to skip to the next one. Tap 🔀 to shuffle the playlist or 🔁 to repeat the current track. Shuffle 🔀 (and the 🎲) is smart: it remembers the last 50 tracks you played (even after you close the player), doesn't bring back tracks you heard recently in the same playlist, and tracks you really listen to often come up a little more often. Drag the progress bar to seek to any point, and use the slider to adjust the volume. The 🔆 button underneath keeps your screen from dimming or locking while it's on, so playback stays visible during a session — tap it again to let your screen sleep normally. Browsing a different playlist than the one that's playing? Tap the 🔍 next to the time to jump straight back to the playing track - the main window switches to its playlist (or to MY PLAYLIST), scrolls to the track and makes it light up for a moment. Tracks with “special” in their name or description are marked with a ★ and a highlight in the lists. They are there to add variety to a playlist — they can be faster, have a higher BPM, or step outside the classic chillout style — so they are always skipped — when playing in order, with ⏭, in shuffle 🔀 and with the dice. Play them yourself by tapping them. In MY PLAYLIST they play like any other track, so you can build a playlist of them.", cz: "Prostřední tlačítko slouží k přehrání nebo pozastavení aktuální skladby, ⏭ přeskočí na další. Klepnutím na 🔀 zamícháte playlist, 🔁 zopakuje aktuální skladbu. Náhodné přehrávání 🔀 (i 🎲) je chytré: pamatuje si posledních 50 přehraných skladeb (i po zavření playeru), nepouští znovu skladby, které jste v tom samém playlistu slyšeli nedávno, a skladby, které opravdu posloucháte často, dostanou o trochu větší šanci. Tažením posuvníku přehrávání přejdete na libovolné místo ve skladbě a jezdcem upravíte hlasitost. Tlačítko 🔆 pod tím zabraňuje ztlumení nebo uzamčení obrazovky, dokud je zapnuté, takže přehrávání zůstává vidět po celou dobu poslechu — dalším klepnutím necháte obrazovku zhasínat normálně. Prohlížíte jiný playlist, než ze kterého hraje skladba? Klepněte na 🔍 vedle času a hlavní okno skočí rovnou na právě hrající skladbu - přepne se do jejího playlistu (nebo do MY PLAYLIST), odroluje na ni a krátce ji rozsvítí. Skladby se slovem „special“ v názvu nebo popisu jsou v seznamech označené hvězdičkou ★ a zvýrazněné. Slouží ke zpestření playlistu — mohou být rychlejší, mít vyšší BPM nebo vybočovat z klasického chillout stylu — a proto se vždy přeskakují — při přehrávání popořadě, při ⏭, v náhodném přehrávání 🔀 i u kostky. Pusťte je sami klepnutím na ně. V MY PLAYLIST se hrají jako každá jiná skladba, takže si z nich můžete složit vlastní playlist." },
+    p_playback: { en: "Use the center button to play or pause the current track, and ⏭ to skip to the next one. Tap 🔀 to shuffle the playlist or 🔁 to repeat the current track. Shuffle 🔀 (and the 🎲) is smart: it remembers the last 50 tracks you played (even after you close the player), doesn't bring back tracks you heard recently in the same playlist, and tracks you really listen to often come up a little more often. With shuffle on, tap 👍 under the queue buttons next to the list and the playing track will come up 2× more often still; tap again to cancel. Drag the progress bar to seek to any point, and use the slider to adjust the volume. The 🔆 button underneath keeps your screen from dimming or locking while it's on, so playback stays visible during a session — tap it again to let your screen sleep normally. Browsing a different playlist than the one that's playing? Tap the 🔍 next to the time to jump straight back to the playing track - the main window switches to its playlist (or to MY PLAYLIST), scrolls to the track and makes it light up for a moment. Tracks with “special” in their name or description are marked with a ★ and a highlight in the lists. They are there to add variety to a playlist — they can be faster, have a higher BPM, or step outside the classic chillout style — so they are always skipped — when playing in order, with ⏭, in shuffle 🔀 and with the dice. Play them yourself by tapping them. In MY PLAYLIST they play like any other track, so you can build a playlist of them.", cz: "Prostřední tlačítko slouží k přehrání nebo pozastavení aktuální skladby, ⏭ přeskočí na další. Klepnutím na 🔀 zamícháte playlist, 🔁 zopakuje aktuální skladbu. Náhodné přehrávání 🔀 (i 🎲) je chytré: pamatuje si posledních 50 přehraných skladeb (i po zavření playeru), nepouští znovu skladby, které jste v tom samém playlistu slyšeli nedávno, a skladby, které opravdu posloucháte často, dostanou o trochu větší šanci. Se zapnutým 🔀 můžete klepnout na 👍 pod tlačítky fronty vedle seznamu - hrající skladba pak bude chodit ještě 2× častěji; dalším klepnutím to zrušíte. Tažením posuvníku přehrávání přejdete na libovolné místo ve skladbě a jezdcem upravíte hlasitost. Tlačítko 🔆 pod tím zabraňuje ztlumení nebo uzamčení obrazovky, dokud je zapnuté, takže přehrávání zůstává vidět po celou dobu poslechu — dalším klepnutím necháte obrazovku zhasínat normálně. Prohlížíte jiný playlist, než ze kterého hraje skladba? Klepněte na 🔍 vedle času a hlavní okno skočí rovnou na právě hrající skladbu - přepne se do jejího playlistu (nebo do MY PLAYLIST), odroluje na ni a krátce ji rozsvítí. Skladby se slovem „special“ v názvu nebo popisu jsou v seznamech označené hvězdičkou ★ a zvýrazněné. Slouží ke zpestření playlistu — mohou být rychlejší, mít vyšší BPM nebo vybočovat z klasického chillout stylu — a proto se vždy přeskakují — při přehrávání popořadě, při ⏭, v náhodném přehrávání 🔀 i u kostky. Pusťte je sami klepnutím na ně. V MY PLAYLIST se hrají jako každá jiná skladba, takže si z nich můžete složit vlastní playlist." },
     h_atmos: { en: "Atmospheres & playlists", cz: "Atmosféry a playlisty" },
     p_atmos: { en: "Tap MUSIC at the top of the screen to open the ASMR, PIANO and CHILL playlists (the button shows the one you are on), and EXPLORE to open GAME, RELAX, DRAWING (separate pages with their own soundscapes), FORECAST (the SYNTHLUCIDA weather page, opened in a new tab) BREATHE (a guided breathing session), BINAURAL (calming binaural beats - see Binaural beats below) and SEARCH (find a track by name). The playlist you last listened to is remembered automatically the next time you open the player. Feeling like a surprise? Tap the small 🎲 to the left of MUSIC: it picks a completely random track from PIANO and CHILL (not from ASMR or your own files in F), starts playing it and shows its playlist below. Shuffle then switches on (the 🎲 and 🔀 buttons light up), so when the track ends the player keeps picking random tracks from that playlist - tap 🔀 again to turn it off. Want a richer soundscape? In the ASMR playlist tap the small layers button next to 🔀, then tap a second ASMR track: it plays together with the first one on a loop, and a small knob appears next to the button to set its volume (only the knob controls it - the main volume slider does not change it; double-tap the knob to reset it to the middle). Tap the layers button again to stop the second track. The button and knob are always visible, but only work in the ASMR playlist, in MY PLAYLIST once it contains at least one ASMR track added with the ♥, and in your own playlists from the F section (SYNTHLUCIDA tracks mixed with your own files) once they contain at least one ASMR track (they are dimmed elsewhere; outside the ASMR playlist only the ASMR tracks of the list can be layered and the other rows are dimmed). A file you upload yourself in F counts as an ASMR track when the word 'asmr' is in its name, so you can layer your own recordings too, the knob stays dimmed until you pick a second track, and the second track stops automatically when you leave these lists. Tap SAVE to remember the second track and its volume for the next time you open the player. On iPhone/iPad the knob cannot change the volume (iOS does not allow it) - use the device volume buttons.", cz: "Klepnutím na MUSIC v horní části obrazovky otevřete playlisty ASMR, PIANO a CHILL (tlačítko ukazuje ten aktuální), klepnutím na EXPLORE pak GAME, RELAX, DRAWING (samostatné stránky s vlastní zvukovou atmosférou), FORECAST (stránka s předpovědí počasí SYNTHLUCIDA, otevře se na nové kartě) BREATHE (vedené dechové cvičení), BINAURAL (uklidňující binaurální tóny - viz Binaurální tóny níže) a SEARCH (vyhledání skladby podle názvu). Naposledy poslouchaný playlist se při dalším otevření přehrávače automaticky zapamatuje. Chcete překvapení? Klepněte na malou 🎲 vlevo od MUSIC: vybere úplně náhodnou skladbu z PIANO a CHILL (ne z ASMR ani z vašich souborů v sekci F), rovnou ji spustí a dole zobrazí její playlist. Poté se zapne shuffle (rozsvítí se 🎲 i 🔀), takže po dohrání skladby přehrávač dál vybírá náhodné skladby z tohoto playlistu - dalším klepnutím na 🔀 ho vypnete. Chcete bohatší zvukovou atmosféru? V playlistu ASMR klepněte na malé tlačítko s vrstvami vedle 🔀 a pak na druhou ASMR skladbu: hraje společně s první ve smyčce a vedle tlačítka se objeví malý knob na hlasitost druhé skladby (ovládá ji jen knob - hlavní posuvník hlasitosti ji nemění; dvojklepnutím na knob ho vrátíte na střed). Dalším klepnutím na tlačítko s vrstvami druhou skladbu vypnete. Tlačítko i knob jsou vidět pořád, ale fungují jen v playlistu ASMR, v MY PLAYLIST, jakmile obsahuje alespoň jednu ASMR skladbu přidanou srdíčkem ♥, a ve vlastních playlistech ze sekce F (skladby SYNTHLUCIDA smíchané s vlastními soubory), jakmile obsahují alespoň jednu ASMR skladbu (jinde jsou ztlumené; mimo playlist ASMR jde vrstvit jen ASMR skladby ze seznamu a ostatní řádky jsou ztlumené). Soubor, který si v sekci F sám nahraješ, se bere jako ASMR skladba, když má v názvu slovo 'asmr', takže můžeš vrstvit i vlastní nahrávky, knob je ztlumený, dokud druhou skladbu nevyberete, a po odchodu z těchto seznamů se druhá skladba vypne sama. Tlačítkem SAVE si druhou skladbu i její hlasitost uložíte na příště. Na iPhonu/iPadu knob hlasitost změnit nemůže (iOS to nedovoluje) - použijte tlačítka hlasitosti zařízení." },
     h_search: { en: "Search", cz: "Vyhledávání" },
@@ -12086,7 +12171,7 @@
     h_onair: { en: "ON AIR", cz: "ON AIR" },
     p_onair: { en: "ON AIR (in EXPLORE) shows what Dave, the author of the SYNTHLUCIDA project, is listening to in RelaxPlayer right now - from any section, including his own collection. When he is playing, ON AIR lights up red (and a red dot appears on EXPLORE). Tap it and a window opens with the track name and a button to search for it on YouTube. Nothing is streamed - playing the track is up to you; the window updates by itself as his tracks change.", cz: "ON AIR (v EXPLORE) ukazuje, co si Dave, autor projektu SYNTHLUCIDA, právě pouští v RelaxPlayeru - z jakékoli sekce, i ze své vlastní sbírky. Když hraje, ON AIR svítí červeně (a na EXPLORE se objeví červená tečka). Po klepnutí se otevře okno s názvem skladby a tlačítkem, které ji vyhledá na YouTube. Nic se nevysílá - pustit si skladbu je na vás; okno se samo mění, jak mu skladby přepínají." },
     h_playqueue: { en: "Play queue (play next)", cz: "Fronta přehrávání (hrát jako další)" },
-    p_playqueue: { en: "Want to hear a particular track next without changing your playlist? On the left of the track list, below search and sort, there are two queue buttons. Tap the first one (list with +) to turn on QUEUE MODE - it lights up and tapping a track now adds it to the queue instead of playing it; the track gets highlighted with its number in the queue. Tap a highlighted track again to take it out. You can queue tracks from any list - ASMR, PIANO, CHILL, your playlists and files from My Files, or My Playlist - and mix them freely. Turn QUEUE MODE off with the same button to play tracks by tapping again. When the current track ends (or you press next), the queued tracks play one after another in the order you added them; once the queue is empty, playback returns to the playlist you were listening to and carries on right after the track where it left off. You can also add tracks from the search in this playlist (the magnifier on the left): every result has a ＋ button next to ▶ - the search window stays open, so you can add several tracks in a row; a queued track shows its number instead (tap it to take it out). The second button (list) opens the queue window: you can move tracks up and down with ▲▼, remove one with ✖, or wipe the whole queue with CLEAR QUEUE. ASMR tracks in the queue (from ASMR, or your own files with “asmr” in the name) also have a 🎧 button - it uses the track as the second layer (ASMR MIX) on top of whatever is playing; ASMR MIX also opens the queue window when the current list has nothing to layer. The queue is remembered, so if you close the app it continues the next time you listen. Tip: you can build a queue even when nothing is playing - just press ▶ and it starts with the first queued track.", cz: "Chcete jako další slyšet konkrétní skladbu, aniž byste měnili playlist? Vlevo u seznamu skladeb jsou pod hledáním a řazením dvě tlačítka fronty. Klepnutím na první (seznam s +) zapnete REŽIM FRONTY - tlačítko se rozsvítí a klepnutí na skladbu ji teď místo přehrání přidá do fronty; skladba se zvýrazní a ukáže se u ní její pořadí ve frontě. Dalším klepnutím na zvýrazněnou skladbu ji z fronty zase vyndáte. Do fronty můžete přidávat skladby z jakéhokoli seznamu - ASMR, PIANO, CHILL, vaše playlisty a soubory ze sekce F nebo My Playlist - a libovolně je míchat. Stejným tlačítkem režim fronty vypnete a klepnutím se zase skladby přehrávají. Když aktuální skladba dohraje (nebo zmáčknete další), zahrají skladby z fronty jedna po druhé v pořadí, v jakém jste je přidali; jakmile je fronta prázdná, přehrávání se vrátí do playlistu, který jste poslouchali, a pokračuje hned za skladbou, kde skončilo. Skladby můžete přidávat i z hledání v tomto playlistu (lupa vlevo): u každého výsledku je vedle ▶ tlačítko ＋ - okno hledání zůstane otevřené, takže můžete přidat několik skladeb za sebou; u skladby ve frontě je místo ＋ její pořadí (klepnutím ji vyndáte). Druhé tlačítko (seznam) otevře okno fronty: skladby v něm posunete nahoru a dolů pomocí ▲▼, jednu odeberete ✖ a celou frontu smažete tlačítkem VYMAZAT FRONTU. ASMR skladby ve frontě (z ASMR nebo vlastní soubory se slovem „asmr“ v názvu) mají navíc tlačítko 🎧 - použije skladbu jako druhou vrstvu (ASMR MIX) přes to, co právě hraje; když v zobrazeném seznamu není co vrstvit, tlačítko ASMR MIX okno fronty otevře samo. Fronta se pamatuje, takže když appku zavřete, pokračuje příště, až budete zase poslouchat. Tip: frontu můžete poskládat, i když nic nehraje - stačí zmáčknout ▶ a začne první skladbou z fronty." },
+    p_playqueue: { en: "Want to hear a particular track next without changing your playlist? On the left of the track list, below search and sort, there are two queue buttons. Tap the first one (list with +) to turn on QUEUE MODE - it lights up and tapping a track now adds it to the queue instead of playing it; the track gets highlighted with its number in the queue. Tap a highlighted track again to take it out. You can queue tracks from any list - ASMR, PIANO, CHILL, your playlists and files from My Files, or My Playlist - and mix them freely. Turn QUEUE MODE off with the same button to play tracks by tapping again. When the current track ends (or you press next), the queued tracks play one after another in the order you added them; once the queue is empty, playback returns to the playlist you were listening to and carries on right after the track where it left off. You can also add tracks from the search in this playlist (the magnifier on the left): every result has a ＋ button next to ▶ - the search window stays open, so you can add several tracks in a row; a queued track shows its number instead (tap it to take it out). The second button (list) opens the queue window: you can move tracks up and down with ▲▼, remove one with ✖, or wipe the whole queue with CLEAR QUEUE. ASMR tracks in the queue (from ASMR, or your own files with “asmr” in the name) also have a 🎧 button - it uses the track as the second layer (ASMR MIX) on top of whatever is playing; ASMR MIX also opens the queue window when the current list has nothing to layer. The queue is remembered, so if you close the app it continues the next time you listen. Tip: you can build a queue even when nothing is playing - just press ▶ and it starts with the first queued track. Below the two queue buttons there is 👍 for smart shuffle: with shuffle 🔀 on, tap it while a track you like is playing - it lights up and shuffle then picks that track 2× more often (on top of the small bonus for tracks you often listen to). Tap it again next time the track plays to cancel. With shuffle off the button is greyed out.", cz: "Chcete jako další slyšet konkrétní skladbu, aniž byste měnili playlist? Vlevo u seznamu skladeb jsou pod hledáním a řazením dvě tlačítka fronty. Klepnutím na první (seznam s +) zapnete REŽIM FRONTY - tlačítko se rozsvítí a klepnutí na skladbu ji teď místo přehrání přidá do fronty; skladba se zvýrazní a ukáže se u ní její pořadí ve frontě. Dalším klepnutím na zvýrazněnou skladbu ji z fronty zase vyndáte. Do fronty můžete přidávat skladby z jakéhokoli seznamu - ASMR, PIANO, CHILL, vaše playlisty a soubory ze sekce F nebo My Playlist - a libovolně je míchat. Stejným tlačítkem režim fronty vypnete a klepnutím se zase skladby přehrávají. Když aktuální skladba dohraje (nebo zmáčknete další), zahrají skladby z fronty jedna po druhé v pořadí, v jakém jste je přidali; jakmile je fronta prázdná, přehrávání se vrátí do playlistu, který jste poslouchali, a pokračuje hned za skladbou, kde skončilo. Skladby můžete přidávat i z hledání v tomto playlistu (lupa vlevo): u každého výsledku je vedle ▶ tlačítko ＋ - okno hledání zůstane otevřené, takže můžete přidat několik skladeb za sebou; u skladby ve frontě je místo ＋ její pořadí (klepnutím ji vyndáte). Druhé tlačítko (seznam) otevře okno fronty: skladby v něm posunete nahoru a dolů pomocí ▲▼, jednu odeberete ✖ a celou frontu smažete tlačítkem VYMAZAT FRONTU. ASMR skladby ve frontě (z ASMR nebo vlastní soubory se slovem „asmr“ v názvu) mají navíc tlačítko 🎧 - použije skladbu jako druhou vrstvu (ASMR MIX) přes to, co právě hraje; když v zobrazeném seznamu není co vrstvit, tlačítko ASMR MIX okno fronty otevře samo. Fronta se pamatuje, takže když appku zavřete, pokračuje příště, až budete zase poslouchat. Tip: frontu můžete poskládat, i když nic nehraje - stačí zmáčknout ▶ a začne první skladbou z fronty. Pod oběma tlačítky fronty je 👍 pro chytré náhodné přehrávání: se zapnutým 🔀 na něj klepněte, když hraje skladba, která se vám líbí - rozsvítí se a náhodné přehrávání ji pak bude vybírat 2× častěji (navíc k malému zvýhodnění skladeb, které často posloucháte). Když skladba příště hraje, dalším klepnutím to zrušíte. S vypnutým náhodným přehráváním je tlačítko zašedlé." },
     p_myplaylist: { en: "Tap the ♥ next to any track in the playlist, or the + next to a track in HISTORY, to add it to 🎵 MY PLAYLIST — tap the heart again to remove it, and your picks stay marked between visits. Reorder tracks with ▲▼ (or drag them with the mouse) or remove them with ✕, then hit PLAY to listen through your own list in exactly that order — it works alongside Shuffle and Repeat just like a normal playlist. Use 📄 EXPORT TXT to save a readable list, 💾 EXPORT PLAYLIST to save a file you can load back in later, and 📂 IMPORT PLAYLIST to load a playlist you saved before. Want to sort tracks by mood? In the My Playlist panel tap ＋ SECTION, type a name such as Sleeping, Studying or Meditation, then tap the 📁 button on a track to move it into a section (up to 12 sections). Choose a section above the list and PLAY will play only that section; the other tracks stay in your playlist.", cz: "Klepnutím na ♥ u libovolné skladby v playlistu, nebo na + u skladby v HISTORY, ji přidáte do 🎵 MY PLAYLIST — dalším klepnutím na srdíčko ji zase odeberete a váš výběr zůstane označený i při dalším spuštění. Pořadí skladeb změníte pomocí ▲▼ (nebo je přetáhnete myší) či je odeberete tlačítkem ✕, poté tlačítkem PLAY spustíte přehrávání přesně v tomto pořadí — funguje to i společně se Shuffle a Repeat stejně jako u běžného playlistu. Tlačítkem 📄 EXPORT TXT uložíte čitelný seznam, tlačítkem 💾 EXPORT PLAYLIST uložíte soubor, který můžete později znovu načíst, a tlačítkem 📂 IMPORT PLAYLIST načtete dříve uložený playlist. Chcete skladby třídit podle nálady? V panelu My Playlist klepněte na ＋ SEKCE, napište název, například Spánek, Učení nebo Meditace, a tlačítkem 📁 u skladby ji přesuňte do sekce (nejvýše 12 sekcí). Vyberete-li nad seznamem sekci, PŘEHRÁT bude hrát jen ji; ostatní skladby zůstávají ve vašem playlistu." },
     h_gamification: { en: "XP, levels & unlocking downloads", cz: "XP, úrovně a odemykání stažení" },
     p_gamification: { en: "Just using SYNTHLUCIDA earns you XP: about 2 XP per minute of listening, 4 XP for every track you listen to for at least 20 seconds (quickly skipping through tracks won't earn XP), 20 XP for every BREATHE session you keep going for at least a minute, and a 30 XP bonus for every new day you open the app — so a daily visit and a steady streak pay off. Every 180 XP takes you up a level. Once a track is hearted (♥) into 🎵 MY PLAYLIST, your growing XP gradually unlocks it for a real ⬇ MP3 download to your device — one track at a time, in the order you added them, costing 270 XP per unlock. Tracks you add from your own uploaded files in My Files don't take part in this — they're already on your device, so they stay unlocked and don't take up an unlock slot. Open the S button to see your level, XP progress and which tracks are unlocked.", cz: "Pouhým používáním SYNTHLUCIDA získáváte XP: přibližně 2 XP za minutu poslechu, 4 XP za každou skladbu, kterou posloucháte alespoň 20 sekund (rychlé proklikávání skladeb žádné XP nepřinese), 20 XP za každé dechové cvičení BREATHE, které vydržíte alespoň minutu, a bonus 30 XP za každý nový den, kdy appku otevřete — takže se vyplatí appku navštěvovat denně a udržovat si sérii. Každých 180 XP vás posune o úroveň výš. Jakmile skladbu označíte srdíčkem (♥) do 🎵 MY PLAYLIST, vaše rostoucí XP ji postupně odemkne ke skutečnému stažení ⬇ MP3 souboru do zařízení — vždy jednu skladbu po druhé, v pořadí, v jakém jste je přidali, za cenu 270 XP na odemčení. Skladby, které přidáte z vlastních nahraných souborů v Mých souborech, se do tohoto systému nepočítají — už je totiž máte v zařízení, takže zůstávají vždy odemčené a nezabírají místo ve frontě na odemčení. V panelu S (tlačítko S) uvidíte svou úroveň, postup XP i to, které skladby jsou už odemčené.", },
@@ -12437,6 +12522,7 @@
   })();
 
   function applyGuideLanguage() {
+    try { syncLikeBtn(); } catch (e) { /* 👍 pod frontou - text v jazyce playeru */ }
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const entry = i18nText[el.getAttribute('data-i18n')];
       if (entry) el.textContent = entry[guideLang] || entry.en;
@@ -14729,11 +14815,14 @@
     const on = queueIsPlaying();
     const filesLoc = findPlayingFilesLocation();
     const fromFiles = !!filesLoc;
+    let fromPq = false;
+    try { fromPq = !on && !fromFiles && pqNowValid(); } catch (e) { fromPq = false; }
     if (btn) {
-      // Nota vrací do aktivního zdroje: MY PLAYLIST, nebo sekce F (jakmile z ní hraje skladba)
-      btn.disabled = !(on || fromFiles);
-      btn.classList.toggle('queue-playing', (on || fromFiles) && !audio.paused);
-      const label = fromFiles ? 'Back to the playing playlist from F' : 'Back to the playing MY PLAYLIST';
+      // Nota vrací do aktivního zdroje: MY PLAYLIST, nebo sekce F (jakmile z ní hraje skladba).
+      // 11/2026: i u skladby SYNTHLUCIDA z FRONTY PŘEHRÁVÁNÍ (ukáže ji v seznamu, kam se po frontě vrací).
+      btn.disabled = !(on || fromFiles || fromPq);
+      btn.classList.toggle('queue-playing', (on || fromFiles || fromPq) && !audio.paused);
+      const label = fromPq ? 'Show the track playing from the queue' : (fromFiles ? 'Back to the playing playlist from F' : 'Back to the playing MY PLAYLIST');
       btn.title = label; btn.setAttribute('aria-label', label);
     }
     // MY PLAYLIST panel: PLAY svítí, dokud hraje fronta; STOP je označený, dokud je fronta zastavená (po STOP, před dalším PLAY)
@@ -14768,10 +14857,8 @@
         // skladbu v normálním seznamu (playlist z F / MY PLAYLIST, kam se po frontě vrací, nebo jiný playlist z F).
         // Když soubor v žádném seznamu není, hlavní okno zůstane, jak je, a otevře se sekce F.
         if (pqOwnFileLoc(loc)) {
-          const openF = () => { // soubor není v žádném seznamu: hlavní okno nechat, jak je, a otevřít sekci F (jako 🔍)
-            const panel = document.getElementById('main-files');
-            if (panel && !panel.classList.contains('visible')) toggleMainFiles();
-          };
+          // soubor není v žádném seznamu: hlavní okno nechat, jak je, a ukázat ho v sekci F (otevřít, najít, bliknout)
+          const openF = () => revealMyFileInPanel(loc.key.slice('custom:file:'.length));
           pqOwnFileHome(loc).then((home) => {
             if (home) { leaveFocus2ForList(); revealTrackInMainList(home, true); } else openF();
             syncQueueBackBtn();
@@ -14779,10 +14866,54 @@
           return;
         }
         leaveFocus2ForList(); revealTrackInMainList(loc, true);
+      } else if (pqNowValid()) {
+        // skladba SYNTHLUCIDA z fronty přehrávání: ukázat ji tam, kam se po frontě vrací (playlist z F / My Playlist),
+        // jinak v jejím playlistu ASMR / PIANO / CHILL - přehrávání se tím nemění
+        const home = pqTrackHome();
+        if (home) { leaveFocus2ForList(); revealTrackInMainList(home, true); }
       }
     }
     syncQueueBackBtn();
   };
+  function pqTrackHome() {
+    const ret = pqRet;
+    const isHere = (t) => !!(t && !t.fileId && isCurrentAudioSrc(t.src));
+    if (ret && ret.q) {
+      const pos = customQueue.findIndex(isHere);
+      if (pos >= 0) return { kind: 'queue', pos };
+    }
+    const keys = [];
+    if (ret && typeof ret.key === 'string') keys.push(ret.key);
+    if (!mainListShowsQueue && typeof currentPlaylistKey === 'string') keys.push(currentPlaylistKey);
+    if (playingRef && typeof playingRef.key === 'string') keys.push(playingRef.key);
+    ['asmr', 'piano', 'chill'].forEach(k => keys.push(k));
+    for (const k of keys) {
+      if (k.indexOf('custom:file:') === 0) continue;
+      const list = tracks[k];
+      const i = Array.isArray(list) ? list.findIndex(isHere) : -1;
+      if (i >= 0) return { kind: 'list', key: k, index: i, fromQueue: true };
+    }
+    return null;
+  }
+  // Ukáže vlastní soubor v sekci F: otevře ji (a jeho složku), odroluje na něj a blikne
+  function revealMyFileInPanel(fileId) {
+    const panel = document.getElementById('main-files');
+    if (panel && !panel.classList.contains('visible')) toggleMainFiles();
+    try {
+      const fo = typeof fileFolderId === 'function' ? fileFolderId(fileId) : null;
+      if (fo && !myFolderOpen[fo]) { myFolderOpen[fo] = true; renderMyFiles(); }
+    } catch (e) { /* ignore */ }
+    requestAnimationFrame(() => {
+      const hb = document.querySelector('#myfiles-list [data-file-heart="' + String(fileId).replace(/["\\]/g, '') + '"]');
+      const row = hb && hb.closest('li');
+      if (!row) return;
+      try { row.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { /* ignore */ }
+      row.classList.remove('locate-flash');
+      void row.offsetWidth;
+      row.classList.add('locate-flash');
+      row.addEventListener('animationend', () => row.classList.remove('locate-flash'), { once: true });
+    });
+  }
   function pqOwnFileLoc(loc) {
     try { return !!(loc && typeof loc.key === 'string' && loc.key.indexOf('custom:file:') === 0 && pqNowValid()); } catch (e) { return false; }
   }
@@ -17573,7 +17704,7 @@
       if (pendingTrackXPListenSeconds >= TRACK_XP_MIN_LISTEN_SECONDS) {
         stats.xpEligibleTracksPlayed = (stats.xpEligibleTracksPlayed || 0) + 1;
         pendingTrackXPAwarded = true;
-        try { countShufflePlay(currentTrackTitle); } catch (e) { /* jen pro chytrý shuffle */ }
+        try { countShufflePlay(playingTitleNow()); } catch (e) { /* jen pro chytrý shuffle */ }
       }
     }
 
@@ -24746,7 +24877,7 @@
       'synthlucida_binaural_gain_v1', 'synthlucida_binaural_vol_v2', 'synthlucida_binaural_vu', 'synthlucida_binaural_vu_mode', 'synthlucida_binaural_mini',
       'synthlucida_breath_mini', 'synthlucida_breath_log', 'synthlucida_custom_breath', 'synthlucida_reminders', 'synthlucida_myfiles_sort_az',
       'sl-orbs-style', 'sl-volume', 'sl-vol-mode', 'sl-main-gain', 'sl-main-gain2', 'sl-myfiles-gain', 'sl-wakelock', 'sl-motivation-texts',
-      'sl-list-sort', 'sl-list-sort-own', 'sl-shuffle-plays', 'sl-tour-seen', 'sl-support-dismissed', 'sl-donate-clicked'
+      'sl-list-sort', 'sl-list-sort-own', 'sl-shuffle-plays', 'sl-shuffle-likes', 'sl-tour-seen', 'sl-support-dismissed', 'sl-donate-clicked'
     ];
     var MAX_FILE = 4 * 1024 * 1024, MAX_VALUE = 1024 * 1024, MAX_DEPTH = 12, MAX_ITEMS = 5000, MAX_STR = 20000;
     function L(en, cz) { try { return guideLang === 'cz' ? cz : en; } catch (e) { return en; } }
