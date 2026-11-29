@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1a0033">
 <!-- VERZE APPKY: meni se spustenim zvysit_verzi.bat. Zobrazuje se dole v napovede (i). -->
-<meta name="app-version" content="2.9.9">
+<meta name="app-version" content="2.9.8">
 <!-- Oznámení o aktualizaci: už tady (než appka cokoli uloží) se zjistí, jestli tu byl uživatel už dřív -->
 <script>
 /* iPhone / iPad: co zařízení neumí (zjištěno hned na začátku). Jinde než na iOS je vše false. */
@@ -12576,9 +12576,9 @@
     io_s_imp: { en: "📂 IMPORT SETTINGS", cz: "📂 IMPORT NASTAVENÍ" },
     io_h_n: { en: "🕘 HISTORY", cz: "🕘 HISTORIE" },
     io_h_d: { en: "A readable list of what you listened to. The history itself is part of the settings backup.", cz: "Čitelný seznam toho, co jste poslouchali. Samotná historie je součástí zálohy nastavení." },
-    io_tip: { en: "Tip: for a complete backup save SETTINGS and F, and if MY PLAYLIST contains your own files from F, save MY PLAYLIST too (the settings backup leaves those out). When moving to another device, load F first, then settings, then My Playlist.", cz: "Tip: pro úplnou zálohu uložte NASTAVENÍ i F, a když máte v MY PLAYLIST vlastní soubory z F, uložte i MY PLAYLIST (záloha nastavení je vynechává). Při přechodu na jiné zařízení nahrajte nejdřív F, pak nastavení a nakonec My Playlist." },
+    io_tip: { en: "Tip: for a complete backup save SETTINGS and F, and if MY PLAYLIST contains your own files from F, save MY PLAYLIST too (the settings backup leaves those out). When moving to another device: 1. restore F, 2. add your MP3s in F with ＋ ADD AUDIO FILES, 3. load the settings, 4. load My Playlist (your own files in it are found only once they are in F).", cz: "Tip: pro úplnou zálohu uložte NASTAVENÍ i F, a když máte v MY PLAYLIST vlastní soubory z F, uložte i MY PLAYLIST (záloha nastavení je vynechává). Při přechodu na jiné zařízení: 1. obnovte F, 2. přidejte v F své MP3 tlačítkem ＋ PŘIDAT AUDIO SOUBORY, 3. nahrajte nastavení, 4. nahrajte My Playlist (vlastní soubory v něm se najdou, až když jsou v F)." },
     h_io: { en: "IMPORT / EXPORT", cz: "IMPORT / EXPORT" },
-    p_io: { en: "IMPORT / EXPORT (in EXPLORE, next to SEARCH) gathers every backup of the player in one window: MY PLAYLIST (export as a .json file or a readable TXT, import), the lists from F (backup and restore), all settings (export and import) and a TXT export of your HISTORY. The buttons do exactly the same as the ones in MY PLAYLIST, in F and in SETUP, so a file saved in one place can be loaded in the other. 📂 LOAD ANY BACKUP accepts any of these files and recognises by itself what is inside. The music itself is never part of a backup - keep your MP3s. When moving to another device, load F first, then the settings and finally My Playlist.", cz: "IMPORT / EXPORT (v EXPLORE, vedle SEARCH) shromažďuje všechny zálohy playeru v jednom okně: MY PLAYLIST (export do souboru .json nebo čitelného TXT, import), seznamy z F (záloha a obnovení), celé nastavení (export a import) a TXT export HISTORIE. Tlačítka dělají přesně totéž jako ta v MY PLAYLIST, v F a v SETUP, takže soubor uložený na jednom místě jde nahrát na druhém. 📂 NAČÍST JAKOUKOLI ZÁLOHU přijme kterýkoli z těchto souborů a sám pozná, co v něm je. Samotná hudba v žádné záloze není - MP3 si schovejte. Při přechodu na jiné zařízení nahrajte nejdřív F, pak nastavení a nakonec My Playlist." },
+    p_io: { en: "IMPORT / EXPORT (in EXPLORE, next to SEARCH) gathers every backup of the player in one window: MY PLAYLIST (export as a .json file or a readable TXT, import), the lists from F (backup and restore), all settings (export and import) and a TXT export of your HISTORY. The buttons do exactly the same as the ones in MY PLAYLIST, in F and in SETUP, so a file saved in one place can be loaded in the other. 📂 LOAD ANY BACKUP accepts any of these files and recognises by itself what is inside. The music itself is never part of a backup - keep your MP3s. When moving to another device: restore F, add your MP3s in F, then load the settings and finally My Playlist (your own files in it are found only once they are in F).", cz: "IMPORT / EXPORT (v EXPLORE, vedle SEARCH) shromažďuje všechny zálohy playeru v jednom okně: MY PLAYLIST (export do souboru .json nebo čitelného TXT, import), seznamy z F (záloha a obnovení), celé nastavení (export a import) a TXT export HISTORIE. Tlačítka dělají přesně totéž jako ta v MY PLAYLIST, v F a v SETUP, takže soubor uložený na jednom místě jde nahrát na druhém. 📂 NAČÍST JAKOUKOLI ZÁLOHU přijme kterýkoli z těchto souborů a sám pozná, co v něm je. Samotná hudba v žádné záloze není - MP3 si schovejte. Při přechodu na jiné zařízení: obnovte F, přidejte v F své MP3, pak nahrajte nastavení a nakonec My Playlist (vlastní soubory v něm se najdou, až když jsou v F)." },
     queue_ph_search: { en: "Search My Playlist…", cz: "Hledat v Mém playlistu…" },
     queue_aria_search: { en: "Search My Playlist", cz: "Hledat v Mém playlistu" },
     queue_empty: { en: "Your playlist is empty. Add tracks from HISTORY.", cz: "Tvůj playlist je prázdný. Přidej skladby z HISTORY." },
@@ -14492,6 +14492,12 @@
 
   // Export zálohy
   window.exportMyFilesBackup = function() {
+    // Knihovna vlastních souborů se nenačetla (např. prohlížeč blokuje úložiště): záloha by tiše vynechala soubory z playlistů
+    if (!myFilesLibraryOk && myPlaylists.some(pl => Array.isArray(pl.items) && pl.items.some(it => it && it.type === 'file'))) {
+      alert(mfT('Your own files could not be read right now, so the backup would be incomplete. Close and reopen the player and try again.',
+                'Vlastní soubory se teď nepodařilo načíst, záloha by nebyla úplná. Zavřete a znovu otevřete player a zkuste to znovu.'));
+      return;
+    }
     const libById = new Map(myFilesLibrary.map(f => [f.id, f]));
     const folderName = (id) => { const fo = myFolders.find(f => f.id === fileFolderId(id)); return fo ? fo.name : ''; };
     const data = {
@@ -18268,7 +18274,7 @@
     let history = [];
     try { history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) { /* ignore */ }
     history = Array.isArray(history) ? history.filter(h => h && typeof h === 'object') : [];
-    if (!history.length) { alert('No history to export yet.'); return; }
+    if (!history.length) { alert(mt('No history to export yet.', 'Zatím není žádná historie k exportu.')); return; }
     const now = new Date();
     const lines = [
       'SYNTHLUCIDA — Playback History',
@@ -18540,7 +18546,7 @@
   };
 
   window.exportCustomQueue = function() {
-    if (!customQueue.length) { alert('Your playlist is empty. Add tracks from HISTORY.'); return; }
+    if (!customQueue.length) { alert(mt('Your playlist is empty. Add tracks from HISTORY.', 'Tvůj playlist je prázdný. Přidej skladby srdíčkem ♥ nebo z HISTORIE.')); return; }
     const now = new Date();
     const lines = [
       'SYNTHLUCIDA — My Playlist',
@@ -18553,7 +18559,7 @@
 
   // Saves MY PLAYLIST as a re-importable .json file, so it can be backed up or moved to another device.
   window.exportCustomQueueFile = function() {
-    if (!customQueue.length) { alert('Your playlist is empty. Add tracks from HISTORY.'); return; }
+    if (!customQueue.length) { alert(mt('Your playlist is empty. Add tracks from HISTORY.', 'Tvůj playlist je prázdný. Přidej skladby srdíčkem ♥ nebo z HISTORIE.')); return; }
     const now = new Date();
     const payload = {
       app: 'SYNTHLUCIDA',
@@ -18590,7 +18596,7 @@
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     if (file.size > QUEUE_IMPORT_MAX_BYTES) {
-      alert('This playlist file is too large.');
+      alert(mt('This playlist file is too large.', 'Tento soubor s playlistem je moc velký.'));
       return;
     }
     const reader = new FileReader();
@@ -18605,7 +18611,7 @@
         }
         const importedTracks = Array.isArray(data) ? data : data.tracks;
         if (!Array.isArray(importedTracks) || !importedTracks.length) {
-          alert('This file does not contain a valid playlist.');
+          alert(mt('This file does not contain a valid playlist.', 'Tento soubor neobsahuje platný playlist.'));
           return;
         }
         // Vlastní soubory (sekce F): přijme se jen odkaz fileId na AUDIO soubor, který už v tomto zařízení v My Files je.
@@ -18650,11 +18656,12 @@
         if (!valid.length) {
           alert(skippedFiles
             ? mt('None of the tracks could be imported: they are your own files (My Files) that are not on this device.', 'Žádnou skladbu nešlo načíst: jsou to vlastní soubory (My Files), které v tomto zařízení nejsou.')
-            : 'This file does not contain a valid playlist.');
+            : mt('This file does not contain a valid playlist.', 'Tento soubor neobsahuje platný playlist.'));
           return;
         }
         const appendInstead = customQueue.length
-          ? !confirm('Replace your current My Playlist with the imported one?\n\nPress OK to replace, or Cancel to add the imported tracks to the end instead.')
+          ? !confirm(mt('Replace your current My Playlist with the imported one?\n\nPress OK to replace, or Cancel to add the imported tracks to the end instead.',
+                        'Nahradit tvůj současný My Playlist načteným?\n\nOK = nahradit, Zrušit = přidat načtené skladby na konec.'))
           : false;
         const cleanTracks = valid.map(t => {
           const o = { title: t.title, src: t.src, playlist: t.playlist, index: t.index };
@@ -18680,13 +18687,13 @@
         updateQueueCountBadge();
         refreshPlaylistHeartIcons();
         syncMainListWithQueue();
-        showToast('Playlist imported', '📂');
+        showToast(mt('Playlist imported', 'Playlist načten'), '📂');
         // doplní platné blob: adresy vlastních souborů z IndexedDB
         if (cleanTracks.some(o => o.fileId)) { try { repairCustomQueueBlobUrls(); } catch (e) { /* ignore */ } }
         if (skippedFiles > 0) {
           setTimeout(() => alert(mt(
             skippedFiles + ' of your own file(s) (My Files) are not on this device, so they were skipped. Upload them in F first, then import again.',
-            skippedFiles + ' vlastních souborů (My Files) v tomto zařízení není, proto se přeskočily. Nahraj je nejdřív v sekci F a import zopakuj.')), 50);
+            'Vlastní soubory (My Files), které v tomto zařízení nejsou, se přeskočily (počet: ' + skippedFiles + '). Nahraj je nejdřív v sekci F a import zopakuj.')), 50);
         }
         if (lostMoods > 0) {
           setTimeout(() => alert(mt(
@@ -18694,7 +18701,7 @@
             'Maximum je ' + MOOD_MAX_COUNT + ' sekcí, proto se ' + lostMoods + ' sekcí ze souboru nepřidalo. Jejich skladby se načetly bez sekce.')), 50);
         }
       } catch (e) {
-        alert('Could not read this playlist file.');
+        alert(mt('Could not read this playlist file.', 'Tento soubor s playlistem se nepodařilo přečíst.'));
       }
     };
     reader.readAsText(file);
