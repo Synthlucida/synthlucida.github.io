@@ -28,6 +28,24 @@
   } catch (e) { /* ignore */ }
   window.__slCaps = c;
 })();
+/* Klepnutí hned po spuštění: tlačítka jsou vidět dřív, než se dočte jejich kód (na pomalém telefonu i přes 1 s).
+   Takové klepnutí by skončilo chybou a nic by neudělalo - proto se zachytí a provede, jakmile je player připravený. */
+(function () {
+  var pending = null;
+  function early(e) {
+    if (document.readyState !== 'loading') return;
+    var t = e.target && e.target.closest ? e.target.closest('[onclick]') : null;
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    pending = t;
+  }
+  window.addEventListener('click', early, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    window.removeEventListener('click', early, true);
+    var t = pending; pending = null;
+    if (t && t.isConnected) setTimeout(function () { try { t.click(); } catch (err) { /* ignore */ } }, 0);
+  });
+})();
 </script>
 <script>/* koule na pozadí: výchozí je původní vzhled, DISCO jen když si ho uživatel zapne v SETUP */ (function () { var disco = false; try { disco = localStorage.getItem('sl-orbs-style') === 'disco'; } catch (e) { /* ignore */ } if (!disco) document.documentElement.classList.add('orbs-classic'); })();</script>
 <script>try { window.__slReturningUser = ['synthlucida_stats', 'synthlucida_settings', 'sl-volume', 'synthlucida_last_playlist', 'sl-app-version-seen'].some(function (k) { return localStorage.getItem(k) !== null; }); } catch (e) { window.__slReturningUser = false; }</script>
@@ -4496,7 +4514,7 @@
       </div>
       <button class="btn-ctrl-sub" id="btn-shuffle" onclick="toggleShuffle()" title="Shuffle"><span class="ctrl-icon ctrl-icon-shuffle" aria-hidden="true"><svg class="ico-svg ico-sub" viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2 1 4.5 3l2 4c1.300 2 2.500 3 4.500 3H21"/><path d="M3 17h3.5c2 0 3.200-1 4.500-3"/><path d="M13 8c1.200-1.300 2.400-1 4.500-1H21"/><path d="M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg></span></button>
       <button class="btn-ctrl" id="btn-play" data-state="play" aria-label="Play"><svg class="play-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 4.500v15l12-7.500z" fill="currentColor"/></svg></button>
-      <button class="btn-ctrl" id="btn-next"><span class="ctrl-icon ctrl-icon-next" aria-hidden="true"><svg class="ico-svg ico-next" viewBox="0 0 24 24"><path d="M6 5.500v13l9-6.500z" fill="currentColor"/><path d="M18 5.500v13"/></svg></span></button>
+      <button class="btn-ctrl" id="btn-next" aria-label="Next track" title="Next track"><span class="ctrl-icon ctrl-icon-next" aria-hidden="true"><svg class="ico-svg ico-next" viewBox="0 0 24 24"><path d="M6 5.500v13l9-6.500z" fill="currentColor"/><path d="M18 5.500v13"/></svg></span></button>
       <button class="btn-ctrl-sub" id="btn-repeat" onclick="toggleRepeat()" title="Repeat"><span class="ctrl-icon ctrl-icon-repeat" aria-hidden="true"><svg class="ico-svg ico-sub" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M17 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/><path d="M7 21l-3-3 3-3"/></svg></span></button>
     </div>
     <div class="mini-stats">
@@ -12283,6 +12301,7 @@
     link_explore: { en: "EXPLORE FULL WEBSITE", cz: "PROZKOUMAT CELÝ WEB" },
     link_weather: { en: "WEATHER", cz: "POČASÍ" },
     link_privacy: { en: "PRIVACY POLICY", cz: "ZÁSADY OCHRANY SOUKROMÍ" },
+    link_microsoft_store: { en: "MICROSOFT STORE", cz: "MICROSOFT STORE" },
     h_playback: { en: "Playback", cz: "Přehrávání" },
     p_playback: { en: "Use the center button to play or pause the current track, and ⏭ to skip to the next one. Tap 🔀 to shuffle the playlist or 🔁 to repeat the current track. Shuffle 🔀 (and the 🎲) is smart: it remembers the last 50 tracks you played (even after you close the player), doesn't bring back tracks you heard recently in the same playlist, and tracks you really listen to often come up a little more often. With shuffle on, tap 👍 under the queue buttons next to the list and the playing track will come up 2× more often still; tap again to cancel. Drag the progress bar to seek to any point, and use the slider to adjust the volume. The 🔆 button underneath keeps your screen from dimming or locking while it's on, so playback stays visible during a session — tap it again to let your screen sleep normally. Browsing a different playlist than the one that's playing? Tap the 🔍 next to the time to jump straight back to the playing track - the main window switches to its playlist (or to MY PLAYLIST), scrolls to the track and makes it light up for a moment. Tracks with “special” in their name or description are marked with a ★ and a highlight in the lists. They are there to add variety to a playlist — they can be faster, have a higher BPM, or step outside the classic chillout style — so they are always skipped — when playing in order, with ⏭, in shuffle 🔀 and with the dice. Play them yourself by tapping them. In MY PLAYLIST they play like any other track, so you can build a playlist of them.", cz: "Prostřední tlačítko slouží k přehrání nebo pozastavení aktuální skladby, ⏭ přeskočí na další. Klepnutím na 🔀 zamícháte playlist, 🔁 zopakuje aktuální skladbu. Náhodné přehrávání 🔀 (i 🎲) je chytré: pamatuje si posledních 50 přehraných skladeb (i po zavření playeru), nepouští znovu skladby, které jste v tom samém playlistu slyšeli nedávno, a skladby, které opravdu posloucháte často, dostanou o trochu větší šanci. Se zapnutým 🔀 můžete klepnout na 👍 pod tlačítky fronty vedle seznamu - hrající skladba pak bude chodit ještě 2× častěji; dalším klepnutím to zrušíte. Tažením posuvníku přehrávání přejdete na libovolné místo ve skladbě a jezdcem upravíte hlasitost. Tlačítko 🔆 pod tím zabraňuje ztlumení nebo uzamčení obrazovky, dokud je zapnuté, takže přehrávání zůstává vidět po celou dobu poslechu — dalším klepnutím necháte obrazovku zhasínat normálně. Prohlížíte jiný playlist, než ze kterého hraje skladba? Klepněte na 🔍 vedle času a hlavní okno skočí rovnou na právě hrající skladbu - přepne se do jejího playlistu (nebo do MY PLAYLIST), odroluje na ni a krátce ji rozsvítí. Skladby se slovem „special“ v názvu nebo popisu jsou v seznamech označené hvězdičkou ★ a zvýrazněné. Slouží ke zpestření playlistu — mohou být rychlejší, mít vyšší BPM nebo vybočovat z klasického chillout stylu — a proto se vždy přeskakují — při přehrávání popořadě, při ⏭, v náhodném přehrávání 🔀 i u kostky. Pusťte je sami klepnutím na ně. V MY PLAYLIST se hrají jako každá jiná skladba, takže si z nich můžete složit vlastní playlist." },
     h_atmos: { en: "Atmospheres & playlists", cz: "Atmosféry a playlisty" },
@@ -25259,6 +25278,19 @@
     }
     window.slSettingsBackup = { exportSettings: exportSettings, importSettings: importSettings, keys: SET_KEYS.slice() };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+<script>
+  /* Přepínače v SETUP: čtečka obrazovky přečte i jejich název (ne jen "přepínač") */
+  (function () {
+    try {
+      document.querySelectorAll('.su-row .su-sw').forEach(function (sw, i) {
+        var name = sw.parentNode && sw.parentNode.querySelector('.su-name');
+        if (!name || sw.hasAttribute('aria-labelledby') || sw.hasAttribute('aria-label')) return;
+        if (!name.id) name.id = 'su-name-' + i;
+        sw.setAttribute('aria-labelledby', name.id);
+      });
+    } catch (e) { /* jen přístupnost - nic se nesmí rozbít */ }
   })();
 </script>
 <script>
