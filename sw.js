@@ -106,7 +106,7 @@
 // auto - přidána fotka player-bg-sun-16.jpg do LAZY_ASSETS, cache zvýšena na v1593.
 // ==========================================
 
-const APP_CACHE_NAME = 'synthlucida-app-v1616';
+const APP_CACHE_NAME = 'synthlucida-app-v1618';
 const AUDIO_CACHE_NAME = 'synthlucida-audio-v1'; // separate cache, survives app shell updates
 
 // App shell files cached on install (a jako offline záloha)
@@ -233,7 +233,9 @@ const LAZY_ASSETS = [
   './player-bg-sun-13.jpg',
   './player-bg-sun-14.jpg',
   './player-bg-sun-15.jpg',
-  './player-bg-sun-16.jpg'
+  './player-bg-sun-16.jpg',
+  // SYNTHLUCIDA DJ (EXPLORE na PC / samostatně synthlucida.com/dj.html) - po prvním otevření funguje i offline
+  './dj.html'
 ];
 LAZY_ASSETS.forEach((u) => SHELL_PATHS.add(new URL(u, self.registration.scope).pathname));
 
