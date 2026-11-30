@@ -448,6 +448,16 @@ body.learn [data-mid].learning { outline: 2px solid var(--red); box-shadow: 0 0 
 #btn-fs.on { color: var(--blue2); border-color: var(--edge2); }
 html:fullscreen, html:fullscreen body { background: var(--bg); }
 
+/* ---- VĚTŠÍ SEZNAM (knihovna přes decky) ---- */
+#lib-big.on { color: var(--blue2); border-color: var(--blue); }
+body.lib-big .lib { position: fixed; top: var(--lib-top, 190px); left: 8px; right: 8px; bottom: 8px; z-index: 30; max-height: none; min-height: 0; box-shadow: 0 -10px 40px rgba(0,0,0,0.75); }
+body.lib-big .lib table { font-size: 13.5px; }
+body.lib-big .lib td { padding: 7px 10px; }
+body.lib-big .lib td.ld .sq { min-height: 26px; font-size: 11px; padding: 2px 10px; }
+body.lib-big .lib td.ld, body.lib-big .lib th.ld { width: 110px; }
+body.lib-big { overflow: hidden; }
+#lib-big .lb-ico { margin-right: 5px; }
+
 </style>
 </head>
 <body>
@@ -527,6 +537,7 @@ html:fullscreen, html:fullscreen body { background: var(--bg); }
       <select id="lib-src" aria-label="Source"></select>
       <input type="search" id="lib-q" placeholder="Search…" autocomplete="off" spellcheck="false" aria-label="Search">
       <button type="button" class="sq" id="lib-add" data-t="lib_add">＋ FILES FROM DISK</button>
+      <button type="button" class="sq" id="lib-big" aria-pressed="false"><span class="lb-ico" aria-hidden="true">⤢</span> <span class="lb-txt">BIGGER LIST</span></button>
       <input type="file" id="lib-file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.opus,.aiff,.aif" multiple hidden>
     </div>
     <div class="lib-scroll" id="lib-scroll">
@@ -942,6 +953,9 @@ var LANG = (function () {
 })();
 
 var T = {
+  lib_big: ['BIGGER LIST', 'VĚTŠÍ SEZNAM'],
+  lib_small: ['SMALLER LIST', 'MENŠÍ SEZNAM'],
+  lib_big_t: ['Enlarge the track list over the decks (waveforms stay visible). Esc or this button makes it small again.', 'Zvětší seznam skladeb přes decky (vlny zůstanou vidět). Esc nebo toto tlačítko ho zase zmenší.'],
   lib_add: ['＋ FILES FROM DISK', '＋ SOUBORY Z DISKU'],
   lib_title: ['TITLE', 'NÁZEV'], lib_time: ['TIME', 'ČAS'], lib_load: ['LOAD', 'NAČÍST'],
   lib_search: ['Search…', 'Hledat…'],
@@ -2635,7 +2649,34 @@ function libSelect(i, scroll) {
   if (row && scroll) row.scrollIntoView({ block: 'nearest' });
 }
 function loadSelected(di) { var it = LIB.view[LIB.sel]; if (it) loadTrack(decks[di], it); }
+// VĚTŠÍ SEZNAM: knihovna se roztáhne přes decky a mixer (vlny nahoře zůstanou vidět), aby se dalo pohodlně listovat
+var libBig = false;
+function libBigPos() {
+  var w = $('.waves'); if (!w) return;
+  var r = w.getBoundingClientRect();
+  document.documentElement.style.setProperty('--lib-top', Math.max(0, Math.round(r.bottom + 6)) + 'px');
+}
+function updLibBig() {
+  var b = $('#lib-big'); if (!b) return;
+  b.classList.toggle('on', libBig); b.setAttribute('aria-pressed', libBig ? 'true' : 'false');
+  b.querySelector('.lb-ico').textContent = libBig ? '⤡' : '⤢';
+  b.querySelector('.lb-txt').textContent = t(libBig ? 'lib_small' : 'lib_big');
+  b.title = t('lib_big_t');
+}
+function setLibBig(on) {
+  libBig = !!on;
+  if (libBig) { window.scrollTo(0, 0); libBigPos(); }
+  document.body.classList.toggle('lib-big', libBig);
+  updLibBig();
+  // vybraný řádek zůstane vidět
+  var sel = $('#lib-body tr.sel'); if (sel && sel.scrollIntoView) { try { sel.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+}
+window.addEventListener('resize', function () { if (libBig) libBigPos(); });
+document.addEventListener('fullscreenchange', function () { if (libBig) setTimeout(libBigPos, 50); });
+
 function setupLib() {
+  btn($('#lib-big'), 'libbig', 'LIBRARY BIG / SMALL', function () { setLibBig(!libBig); });
+  updLibBig();
   $('#lib-src').addEventListener('change', function () { P.libSrc = this.value; savePrefs(); LIB.sel = -1; renderLib(); });
   $('#lib-q').addEventListener('input', function () { LIB.sel = -1; renderLib(); });
   $('#lib-add').addEventListener('click', function () { $('#lib-file').click(); });
@@ -3061,6 +3102,7 @@ function kbAction(e, r) {
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     if (MIDI.learn) { setLearn(false); e.preventDefault(); return; }
+    if (libBig && !anyModal()) { setLibBig(false); e.preventDefault(); return; }
     var m = $$('.modal').filter(function (x) { return !x.hidden; })[0]; if (m) { closeModal(m); e.preventDefault(); }
     return; // Escape DJ nikdy nezavírá (ochrana rozehraného mixu)
   }
@@ -3124,6 +3166,7 @@ function applyLang() {
   $('#lib-q').placeholder = t('lib_search');
   $$('.lang-block').forEach(function (b) { b.hidden = b.getAttribute('data-lang') !== LANG; });
   $('#small-note').textContent = t('small_note');
+  updLibBig();
   if (typeof fsUpdate === 'function' && $('#btn-fs')) { var fb = $('#btn-fs'), fl = t(fsEl() ? 'fs_off' : 'fs_on'); fb.title = fl; fb.setAttribute('aria-label', fl); }
   decks.forEach(function (d) { if (d.el['d-drop']) d.el['d-drop'].textContent = t('drop_here'); updateDeckButtons(d); });
   $('#help-body').innerHTML = helpHtml();
