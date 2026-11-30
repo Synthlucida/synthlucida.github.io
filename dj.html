@@ -13,6 +13,10 @@ try { if (window.parent === window && !(matchMedia('(hover: hover) and (pointer:
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="SYNTHLUCIDA">
 <link rel="canonical" href="https://synthlucida.com/dj.html">
+<!-- Počítadlo návštěv GoatCounter (bez cookies). Otevření z playeru (DJ v okně uvnitř playeru) se počítá zvlášť jako "/dj.html (player)". -->
+<script>try { if (window.parent !== window) window.goatcounter = { allow_frame: true, path: '/dj.html (player)' }; } catch (e) {}</script>
+<script data-goatcounter="https://synthlucidadj.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SYNTHLUCIDA">
@@ -1015,7 +1019,13 @@ var T = {
   set_hp: ['Headphones (CUE)', 'Sluchátka (CUE)'],
   set_def: ['System default', 'Výchozí v systému'],
   set_none: ['Off', 'Vypnuto'],
+  cue_nohp: ['CUE sends the channel to the headphones - but no headphones are set yet. Open ⚙ and pick a headphone output, or turn on split cue (cue in the left ear, mix in the right).', 'CUE posílá kanál do sluchátek - ta ale ještě nejsou nastavená. Otevřete ⚙ a vyberte výstup pro sluchátka, nebo zapněte rozdělený předposlech (CUE v levém uchu, mix v pravém).'],
   set_list: ['Show audio devices', 'Zobrazit zvuková zařízení'],
+  set_list_ok: ['Audio outputs found: {n} - pick them in the menus above.', 'Nalezené zvukové výstupy: {n} - vyberte je v nabídkách výše.'],
+  set_list_denied: ['Access was not allowed, so the device names stay hidden. Allow it via the padlock icon next to the address (Microphone) and try again - or pick the outputs as Output 1, 2...', 'Přístup nebyl povolen, takže názvy zařízení zůstanou skryté. Povolte ho přes ikonu zámku vedle adresy (Mikrofon) a zkuste to znovu - nebo vyberte výstupy jako Výstup 1, 2...'],
+  set_list_noname: ['The browser does not show device names (often when the computer has no microphone). The outputs are in the menus as Output 1, 2... - just try them one by one.', 'Prohlížeč názvy zařízení neukáže (často když počítač nemá mikrofon). Výstupy jsou v nabídkách jako Výstup 1, 2... - stačí je postupně vyzkoušet.'],
+  set_list_nomic: ['Without a microphone the browser will not list the sound outputs (it needs one to ask for permission). For headphones use SPLIT CUE below, or connect a USB headset with a microphone.', 'Bez mikrofonu prohlížeč zvukové výstupy nevypíše (potřebuje ho, aby se mohl zeptat na povolení). Pro sluchátka použijte rozdělený předposlech níže, nebo připojte USB sluchátka s mikrofonem.'],
+  set_list_none: ['The browser found no other sound output. Connect headphones or a USB sound card and try again.', 'Prohlížeč nenašel žádný další zvukový výstup. Připojte sluchátka nebo USB zvukovou kartu a zkuste to znovu.'],
   set_list_note: ['The browser shows device names only after you allow access (it asks for the microphone - nothing is recorded, it is only used to read the names).', 'Prohlížeč ukáže názvy zařízení až po povolení přístupu (zeptá se na mikrofon - nic se nenahrává, slouží jen k přečtení názvů).'],
   set_split: ['Split cue on the main output (left ear = CUE, right ear = MASTER)', 'Rozdělený předposlech na hlavním výstupu (levé ucho = CUE, pravé = MASTER)'],
   set_split_note: ['For one pair of headphones without a second sound card. The mix in the speakers is then mono on the right channel only - use it only with headphones.', 'Pro jedna sluchátka bez druhé zvukovky. Mix je pak jen na pravém kanálu - používejte jen se sluchátky.'],
@@ -1080,7 +1090,7 @@ var toastTimer = 0;
 function toast(msg, err) {
   var el = $('#toast'); if (!el) return;
   el.textContent = msg; el.classList.toggle('err', !!err); el.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('show'); }, err ? 5200 : 3200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('show'); }, Math.min(12000, Math.max(err ? 5200 : 3200, String(msg).length * 65)));
 }
 function fmtTime(s, tenths) {
   if (!isFinite(s) || s < 0) s = 0;
@@ -2282,6 +2292,7 @@ function setupDeckDrop(d) {
 
 // ======================= MIXER - VZHLED =======================
 var KN = {};
+var cueHinted = false; // nápověda "sluchátka nejsou nastavená" jen jednou
 function buildMixerUi() {
   [0, 1].forEach(function (i) {
     var host = $('.mx-ch[data-ch="' + i + '"]'), n = i + 1;
@@ -2293,7 +2304,7 @@ function buildMixerUi() {
     KN['color' + i] = mk('color', 'COLOR', { def: 0.5, cls: 'color-k', onChange: function (v) { applyColor(i, v); } });
     var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'sq led-o cue-btn'; cb.textContent = 'CUE'; cb.setAttribute('aria-pressed', 'false');
     host.appendChild(cb);
-    btn(cb, 'hpcue' + i, 'PHONES CUE ' + n, function () { MX['cue' + i] = !MX['cue' + i]; cb.classList.toggle('on', MX['cue' + i]); cb.setAttribute('aria-pressed', MX['cue' + i] ? 'true' : 'false'); if (A) ramp(A.ch[i].cueSend.gain, MX['cue' + i] ? 1 : 0); });
+    btn(cb, 'hpcue' + i, 'PHONES CUE ' + n, function () { MX['cue' + i] = !MX['cue' + i]; cb.classList.toggle('on', MX['cue' + i]); cb.setAttribute('aria-pressed', MX['cue' + i] ? 'true' : 'false'); if (A) ramp(A.ch[i].cueSend.gain, MX['cue' + i] ? 1 : 0); if (MX['cue' + i] && !P.hpDev && !P.split && !cueHinted) { cueHinted = true; toast(t('cue_nohp')); } });
     KN['fader' + i] = makeFader($('#fader' + i), { val: 1, onChange: function (v) { if (A) ramp(A.ch[i].fader.gain, faderGain(v), 0.005); } });
     reg('fader' + i, { kind: 'abs', label: 'FADER ' + n, set: function (x) { KN['fader' + i].set(x); } });
   });
@@ -2849,7 +2860,7 @@ async function openSettings() {
   var mkRow = function (label, el) { var r = document.createElement('div'); r.className = 'set-row'; var l = document.createElement('span'); l.textContent = label; r.appendChild(l); r.appendChild(el); box.appendChild(r); return r; };
   var mkSel = function (first, cur) {
     var s = document.createElement('select'), o = document.createElement('option'); o.value = ''; o.textContent = first; s.appendChild(o);
-    outs.forEach(function (d, i) { var op = document.createElement('option'); op.value = d.deviceId; op.textContent = d.label || ('Output ' + (i + 1)); s.appendChild(op); });
+    outs.forEach(function (d, i) { var op = document.createElement('option'); op.value = d.deviceId; op.textContent = d.label || ((LANG === 'cz' ? 'Výstup ' : 'Output ') + (i + 1)); s.appendChild(op); });
     if (cur && !outs.some(function (d) { return d.deviceId === cur; })) { var op = document.createElement('option'); op.value = cur; op.textContent = '(' + cur.slice(0, 8) + '…)'; s.appendChild(op); }
     s.value = cur || ''; return s;
   };
@@ -2867,13 +2878,29 @@ async function openSettings() {
       if (P.hpDev && P.hpDev === P.outDev) toast(t('hp_same'));
       await ensureAudio().catch(function () {}); applyHp();
     });
-    var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'sq'; lb.textContent = t('set_list');
-    lb.addEventListener('click', async function () {
-      try { var s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) { /* bez povolení - jen bez názvů */ }
-      openSettings();
-    });
-    var r1 = document.createElement('div'); r1.className = 'btn-row'; r1.appendChild(lb); box.appendChild(r1);
-    var n1 = document.createElement('p'); n1.className = 'set-note'; n1.textContent = t('set_list_note'); box.appendChild(n1);
+    var named = outs.length && outs.every(function (d) { return !!d.label; });
+    if (named) {
+      // názvy už prohlížeč ukazuje - tlačítko není potřeba (dřív jen "problikl" a nic se nezměnilo)
+      var n0 = document.createElement('p'); n0.className = 'set-note'; n0.textContent = t('set_list_ok', { n: outs.length }); box.appendChild(n0);
+    } else {
+      var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'sq'; lb.textContent = t('set_list');
+      lb.addEventListener('click', async function () {
+        lb.disabled = true;
+        var err = '';
+        try { var s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(function (tr) { tr.stop(); }); }
+        catch (e) { err = (e && e.name) || 'x'; }
+        var now = await listOutputs();
+        var ok = now.length && now.every(function (d) { return !!d.label; });
+        await openSettings();
+        if (ok) toast(t('set_list_ok', { n: now.length }));
+        else if (err === 'NotAllowedError' || err === 'SecurityError') toast(t('set_list_denied'), true);
+        else if (err && !now.length) toast(t('set_list_nomic'), true);
+        else if (!now.length) toast(t('set_list_none'), true);
+        else toast(t('set_list_noname'), true);
+      });
+      var r1 = document.createElement('div'); r1.className = 'btn-row'; r1.appendChild(lb); box.appendChild(r1);
+      var n1 = document.createElement('p'); n1.className = 'set-note'; n1.textContent = t('set_list_note'); box.appendChild(n1);
+    }
   }
   var ck = document.createElement('label'); ck.className = 'set-row'; ck.style.gridTemplateColumns = 'auto 1fr';
   ck.innerHTML = '<input type="checkbox" id="set-split"><span></span>'; ck.lastChild.textContent = t('set_split'); box.appendChild(ck);
