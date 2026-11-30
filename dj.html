@@ -987,6 +987,7 @@ var T = {
   fs_on: ['Full screen', 'Celá obrazovka'],
   fs_off: ['Exit full screen', 'Zrušit celou obrazovku'],
   fs_fail: ['Full screen is not available here (in a browser press F11).', 'Celá obrazovka tady nejde (v prohlížeči zkuste klávesu F11).'],
+  loop_long: ['The loop would be longer than the track.', 'Smyčka by byla delší než skladba.'],
   kb_title: ['KEYBOARD MIXING', 'MIXOVÁNÍ Z KLÁVESNICE'],
   kb_eqreset: ['COLOR + EQ reset, channel', 'COLOR + EQ na střed, kanál'],
   small_note: ['SYNTHLUCIDA DJ is designed for a computer screen with a mouse. On a phone the controls would be too small.', 'SYNTHLUCIDA DJ je navržený pro obrazovku počítače s myší. Na telefonu by byly ovládací prvky moc malé.'],
@@ -1042,6 +1043,7 @@ function t(k, vars) {
   return s;
 }
 
+function tr(k, vars) { return t(k, vars); } // pro funkce, kde je 't' proměnná (čas)
 var PREF_KEY = 'synthlucida_dj_prefs';
 var P = Object.assign({
   zoom: 8, xfCurve: 'smooth', range: [10, 10], q: [true, true], vinyl: [false, false], timeMode: ['rem', 'rem'],
@@ -1700,6 +1702,9 @@ function autoLoop(d) {
   if (d.q && beatLen(d)) s = floorGrid(d, t, d.autoBeats >= 1 ? bl : len);
   else s = t;
   if (t >= s + len) s = t;
+  var dur = d.track.duration;
+  if (len >= dur) { toast(tr('loop_long')); return; }
+  if (s + len > dur) s = Math.max(0, dur - len); // u konce skladby se smyčka posune dozadu, aby nepřesahovala konec
   setLoop(d, true, s, s + len, false);
   d.loop.inSet = false;
 }
@@ -1711,6 +1716,7 @@ function loopResize(d, f) {
     var len = (d.loop.e - d.loop.s) * (f > 1 ? 2 : 0.5);
     if (len < 0.01 || len > (d.track ? d.track.duration : 1e9)) { updateDeckButtons(d); return; }
     var ne = d.loop.s + len;
+    if (d.track && ne > d.track.duration + 0.001) { toast(tr('loop_long')); updateDeckButtons(d); return; }
     var t = posSec(d);
     if (d.loop.on && t > ne) { var nt = d.loop.s + ((t - d.loop.s) % len); setLoop(d, true, d.loop.s, ne, false); seek(d, nt, true); }
     else setLoop(d, d.loop.on, d.loop.s, ne, false);
@@ -1728,6 +1734,8 @@ function loopOut(d) {
   if (!d.track || !d.loop.inSet && !d.loop.on) return;
   var t = posSec(d), e = d.q ? snapBeat(d, t) : t;
   if (e <= d.loop.s + 0.02) e = d.loop.s + (beatLen(d) || 0.5);
+  e = Math.min(e, d.track.duration);
+  if (e <= d.loop.s + 0.02) { d.loop.inSet = false; updateDeckButtons(d); return; }
   d.loop.inSet = false;
   setLoop(d, true, d.loop.s, e, true);
 }
@@ -1864,6 +1872,7 @@ async function loadTrack(d, item) {
     tr.cue = clamp(tr.cue || 0, 0, Math.max(0, tr.duration - 0.05));
     saveMeta(tr);
     if (token !== d.loadToken) return;
+    releaseSync(d);
     d.track = tr; d.len = n; d.sr = sr;
     d.loop = { on: false, s: 0, e: 0, inSet: false }; d.sync = false; d.cuePreview = false; d.cueHeld = false;
     post(d, { t: 'load', L: l16, R: r16 || l16 });
@@ -1883,10 +1892,19 @@ async function loadTrack(d, item) {
     if (token === d.loadToken) { d.busy = false; setDeckBusy(d, ''); updateDeckButtons(d); }
   }
 }
+// Druhý deck byl synchronizovaný na tenhle - teď se tu mění skladba, takže převezme MASTER (tempo si nechá) a SYNC se vypne.
+function releaseSync(d) {
+  var o = decks[1 - d.i];
+  if (o.sync) { o.sync = false; setMaster(o.i); updateDeckButtons(o); }
+  else if (masterDeck === d.i && o.track) setMaster(o.i);
+}
 function eject(d) {
+  if (d.busy && !d.track) { d.loadToken++; d.busy = false; setDeckBusy(d, ''); updateDeckButtons(d); return; } // zrušit první načítání
   if (!d.track) return;
   if (d.pl && !confirm(t('confirm_eject', { d: d.i + 1 }))) return;
   d.loadToken++;
+  if (d.busy) { d.busy = false; setDeckBusy(d, ''); } // ⏏ během načítání jiné skladby - načítání se zruší
+  releaseSync(d);
   pause(d); post(d, { t: 'unload' });
   d.track = null; d.len = 0; d.loop.on = false; d.sync = false; d.dirty = true;
   updateDeckButtons(d); renderLib();
