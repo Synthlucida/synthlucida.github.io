@@ -1520,7 +1520,7 @@ var SK = (function(){
 
   /* ----- zodiac signs (drawing only, no labels) ----- */
   function zodRadius(){
-    return W <= 768 ? Math.min(W * 0.40, H * 0.22) : Math.min(W * 0.20, H * 0.26);
+    return W <= 768 ? Math.min(W * 0.30, H * 0.17) : Math.min(W * 0.13, H * 0.20);
   }
   function zodRefillBag(){
     zodBag = ZODIAC.map(function(_, i){ return i; });
@@ -1533,6 +1533,7 @@ var SK = (function(){
   function zodPickPos(R){
     var padX = R * 1.05 + 12, top = 56 + R * 0.85, bottom = H - 60 - R * 0.85;
     var mr = box.querySelector('.moon-outline').getBoundingClientRect();
+    var wrEl = document.querySelector('.wrap'), wr = wrEl ? wrEl.getBoundingClientRect() : null;
     var moonX = mr.left + mr.width / 2, moonY = mr.top + mr.height / 2;
     var best = null, bestScore = -Infinity;
     for (var n = 0; n < 40; n++) {
@@ -1540,6 +1541,8 @@ var SK = (function(){
       var y = top >= bottom ? H * 0.42 : top + Math.random() * (bottom - top);
       var score = zodLastPos ? Math.hypot(x - zodLastPos.x, y - zodLastPos.y) : Math.random() * 100;
       if (Math.hypot(x - moonX, y - moonY) < R * 0.95 + 100) score -= 100000;
+      // raději do postranních okrajů, ať to nezasahuje do textu uprostřed
+      if (wr) score -= Math.max(0, Math.min(x + R, wr.right) - Math.max(x - R, wr.left)) * 2.5;
       if (score > bestScore) { bestScore = score; best = { x:x, y:y }; }
     }
     zodLastPos = best;
@@ -1572,20 +1575,20 @@ var SK = (function(){
       var A = P[def.edges[i][0]], B = P[def.edges[i][1]];
       ctx.moveTo(A.x, A.y); ctx.lineTo(A.x + (B.x - A.x) * local, A.y + (B.y - A.y) * local);
     }
-    ctx.strokeStyle = 'rgba(255,236,180,' + (0.09 * fade) + ')'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,244,214,' + (0.55 * fade) + ')'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,236,180,' + (0.03 * fade) + ')'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,244,214,' + (0.20 * fade) + ')'; ctx.lineWidth = 0.8; ctx.stroke();
 
     // stars (light up just before the line reaches them)
     for (var j = 0; j < P.length; j++) {
       var a = Math.min(1, Math.max(0, (p * n - def.first[j] + 0.35) / 0.35));
       if (a <= 0) continue;
       var tw = p >= 1 ? 0.82 + 0.18 * Math.sin(ts * 0.003 + j * 1.7) : 1;
-      var al = a * fade * tw, m = P[j].m, gs = 9 + m * 16;
-      ctx.globalAlpha = Math.min(1, al * 0.9);
+      var al = a * fade * tw * 0.6, m = P[j].m, gs = 6 + m * 10;
+      ctx.globalAlpha = Math.min(1, al * 0.6);
       ctx.drawImage(zodGlow, P[j].x - gs, P[j].y - gs, gs * 2, gs * 2);
       ctx.globalAlpha = Math.min(1, al);
       ctx.fillStyle = '#fffaf0';
-      ctx.beginPath(); ctx.arc(P[j].x, P[j].y, 1.1 + m * 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(P[j].x, P[j].y, 0.8 + m * 1.1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
