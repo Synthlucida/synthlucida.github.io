@@ -6035,7 +6035,11 @@
 
   // --- HELP (INFO OVERLAY) ---
   window.toggleInfoOverlay = function (show) {
-    document.getElementById('info-overlay').classList.toggle('show', show);
+    const ov = document.getElementById('info-overlay');
+    const wasOpen = ov.classList.contains('show');
+    ov.classList.toggle('show', show);
+    // tell the thank-you window that the quick guide has just been closed
+    if (wasOpen && !show) { try { document.dispatchEvent(new CustomEvent('dn-guide-closed')); } catch (e) { /* ignore */ } }
   };
   document.getElementById('btn-info').addEventListener('click', () => toggleInfoOverlay(true));
   document.getElementById('btn-info-close').addEventListener('click', () => toggleInfoOverlay(false));
@@ -6183,6 +6187,8 @@
     s.block.remove(); s.hole.remove(); s.card.remove();
     try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* ignore */ }
     window.scrollTo(0, 0);
+    // tell the thank-you window that the guided tour is over
+    try { document.dispatchEvent(new CustomEvent('dn-tour-ended')); } catch (e) { /* ignore */ }
   }
 
   function startTour() {
@@ -7033,7 +7039,8 @@
 </script>
 
 <!-- ☕ THANK-YOU WINDOW (same idea as in PageZen, without the photo):
-     - appears once ~20 s after opening, but only when the user is idle (not drawing, typing text, in a tour, in fullscreen, ...)
+     - appears once ~20 s after the guided tour ends (or the quick guide / info panel is closed), only when the user is idle (not drawing, typing text, in a tour, in fullscreen, ...)
+       returning visitors who already saw the tour: ~20 s after opening the app
      - OK / Esc -> closes, shows again after 5 minutes
      - typing CANVAS + OK -> remembered in the browser, never pops up on its own again
      - the ☕ corner icon / footer link / info-panel button always open it by hand -->
@@ -7114,6 +7121,7 @@
   applyTexts();
 
   var timer = null, waitVisible = false, dismissedInMemory = false, returnFocus = null, manual = false;
+  var firstDone = false;                 // the automatic window has already appeared once
   var lastActivity = 0, pointerDown = false;
 
   function isOpen() { return !box.hidden; }
@@ -7158,6 +7166,7 @@
 
   function open(byHand) {
     if (isOpen()) return;
+    if (!byHand) firstDone = true;
     manual = !!byHand;
     win.classList.toggle('dn-manual', manual);
     input.value = ''; input.classList.remove('dn-bad'); err.hidden = true;
@@ -7216,7 +7225,18 @@
     if (!document.hidden && waitVisible) { waitVisible = false; schedule(1000); }
   });
 
-  if (!isDismissed()) schedule(FIRST_MS);
+  // First automatic appearance: only AFTER the guided tour and the quick guide (info panel).
+  // The FIRST_MS countdown starts when the tour ends / the info panel is closed, never while they are on screen.
+  function armFirst() { if (firstDone || isDismissed()) return; schedule(FIRST_MS); }
+  document.addEventListener('dn-tour-ended', armFirst);
+  document.addEventListener('dn-guide-closed', function () { if (!document.querySelector('.tour-card')) armFirst(); });
+
+  var tourPending = false;   // brand-new visitor -> the guided tour is about to start on its own
+  try {
+    tourPending = !localStorage.getItem('synthlucida_canvas_tour_done') &&
+                  new URLSearchParams(location.search).get('tour') !== '0';
+  } catch (e) { /* ignore */ }
+  if (!tourPending) armFirst();   // returning visitor (or ?tour=0): countdown starts right away
 })();
 </script>
 </body>
