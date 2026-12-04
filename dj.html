@@ -229,12 +229,44 @@ body:not(.emb) .emb-only { display: none !important; }
 .mx-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; border-left: 1px solid var(--edge); border-right: 1px solid var(--edge); padding: 0 4px; }
 .mx-mid .ttl { font-size: 8.5px; letter-spacing: 1px; color: var(--silver); font-weight: 800; margin-top: 2px; }
 .kn { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.knob { position: relative; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 45% 35%, #4a4d54, #1c1d21 65%); border: 1px solid #000; box-shadow: 0 2px 4px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.12); cursor: ns-resize; touch-action: none; outline: none; }
+/* ---- knoby ve stylu přehrávače: kovová čepička, svítící oblouk hodnoty, značka výchozí polohy ---- */
+.knob { --p: .5; --lo: 0deg; --hi: 135deg; --d: 135deg; --ac: var(--blue2);
+  position: relative; width: 38px; height: 38px; border-radius: 50%; cursor: ns-resize; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 55%),
+    conic-gradient(from 20deg, #202020, #565656, #1b1b1b, #4b4b4b, #202020),
+    #0c0c0c;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.65), 0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 3px rgba(0,0,0,0.5);
+  transition: transform .15s ease-out; }
 .knob.sm { width: 32px; height: 32px; }
-.knob:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
-.knob .ind { position: absolute; left: 50%; top: 3px; width: 2px; height: 42%; margin-left: -1px; background: #f2f4f7; border-radius: 1px; transform-origin: 50% calc(100% + 0px); }
+.knob:hover { transform: scale(1.06); }
+.knob.drag { transform: scale(1.1); cursor: grabbing; }
+.knob:focus-visible { outline: 2px solid var(--blue); outline-offset: 8px; }
 .knob .rot { position: absolute; inset: 0; border-radius: 50%; }
-.knob::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(from 225deg, var(--arc, transparent) 0 var(--arcv, 0deg), transparent 0); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%); pointer-events: none; opacity: 0.85; }
+/* vnitřní „miska“ čepičky pro hloubku (kruhově symetrická, takže se její otáčení nepozná) */
+.knob .rot::before { content: ''; position: absolute; inset: 19%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #2c2e33, #111214 75%);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.10); }
+.knob .ind { position: absolute; left: calc(50% - 1.25px); top: 3px; width: 2.5px; height: 28%; border-radius: 1.5px; background: #fff;
+  box-shadow: 0 0 6px var(--ac), 0 0 2px #fff; }
+/* oblouk hodnoty: stopa + zářivá výplň (od středu u EQ / filtru, od začátku u ostatních) a bílá značka výchozí polohy */
+.knob::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none;
+  background:
+    conic-gradient(from -135deg, transparent 0 calc(var(--d) - 2deg), rgba(255,255,255,0.9) calc(var(--d) - 2deg) calc(var(--d) + 2deg), transparent calc(var(--d) + 2deg) 360deg),
+    conic-gradient(from -135deg, rgba(255,255,255,0.14) 0deg var(--lo), var(--ac) var(--lo) var(--hi), rgba(255,255,255,0.14) var(--hi) 270deg, transparent 270deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); }
+.kn { gap: 2px; padding: 1px 0 0; }
+.color-k .knob { --ac: #e2c45a; }
+.kn.kill .knob { --ac: var(--red); }
+/* velké knoby (MASTER, kompresor): stupnice s ryskami kolem oblouku */
+.knob.scale::after, .comp-cell .knob::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from -135.5deg, rgba(255,255,255,0.38) 0deg 1deg, transparent 1deg 27deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)), conic-gradient(from -135deg, #000 0deg 271deg, transparent 271deg);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)), conic-gradient(from -135deg, #000 0deg 271deg, transparent 271deg);
+  mask-composite: intersect; }
+@media (prefers-reduced-motion: reduce) { .knob { transition: none; } }
 .kl { font-size: 8.5px; letter-spacing: 0.8px; color: var(--dim); font-weight: 800; }
 .kn.kill .kl { color: var(--red); }
 .color-k .kl { color: #e2c45a; }
@@ -369,7 +401,8 @@ body.learn [data-mid].learning { outline: 2px solid var(--red); box-shadow: 0 0 
 .gr-mini::before, .gr-bar::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: var(--gr, 0%); background: linear-gradient(to left, #ffd21f, #ff8a00); }
 .comp-knobs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 14px 0 8px; }
 .comp-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.comp-cell .knob { width: 48px; height: 48px; }
+.comp-cell { padding-top: 8px; }
+.comp-cell .knob { width: 52px; height: 52px; --ac: var(--orange); }
 .comp-val { font-family: "Consolas", monospace; font-size: 11px; color: #fff; }
 .gr-row { display: grid; grid-template-columns: auto 1fr 70px; gap: 10px; align-items: center; margin-top: 10px; }
 .gr-bar { height: 10px; }
@@ -398,6 +431,10 @@ body.learn [data-mid].learning { outline: 2px solid var(--red); box-shadow: 0 0 
 .fx-beat { min-width: 34px; padding: 2px 3px; font-size: 11px; }
 .fx-side { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .fx-side .sq { min-height: 22px; min-width: 44px; padding: 1px 6px; font-size: 9px; }
+.fx-side { gap: 2px; }
+.fx-side .kn { padding: 0; gap: 2px; }
+.fx-side .kn .kl { margin-top: 4px; white-space: nowrap; }
+.fx-side .knob.sm { width: 26px; height: 26px; }
 .fx-on { margin-left: 0; }
 .xf-wrap { grid-template-columns: auto auto 1fr auto auto; gap: 6px; }
 .xf-c { min-height: 26px; width: 30px; padding: 0; font-size: 13px; }
@@ -465,6 +502,173 @@ body.lib-big .lib td.ld, body.lib-big .lib th.ld { width: 110px; }
 body.lib-big { overflow: hidden; }
 #lib-big .lb-ico { margin-right: 5px; }
 
+
+/* ---------- tělo mixážního pultu: kartáčovaný kov, šroubky, zapuštěné pole faderů, rysky ----------
+   Jen vzhled: žádné změny rozměrů ani rozložení (stíny místo paddingu, pseudo-prvky s pointer-events: none). */
+.mixer.unit { position: relative; isolation: isolate; border-color: #000; border-radius: 10px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.016) 0 1px, rgba(0,0,0,0.03) 1px 2px),
+    linear-gradient(180deg, #2a2c31 0%, #1c1d21 35%, #141518 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px #33353b, inset 0 -10px 18px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.65), 0 2px 0 #000; }
+.mixer.unit::before { content: ''; position: absolute; inset: 4px; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) left top / 8px 8px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) right top / 8px 8px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) left bottom / 8px 8px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) right bottom / 8px 8px no-repeat; }
+.mixer.unit::after { content: ''; position: absolute; left: 1px; right: 1px; top: 1px; height: 38%; border-radius: 9px 9px 0 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0)); }
+/* sekce pultu jako zapuštěné panely (stín místo paddingu = rozložení se nemění) */
+.mixer .mx-grid { border-radius: 6px; box-shadow: 0 0 0 4px rgba(0,0,0,0.20), 0 0 0 5px rgba(255,255,255,0.05); }
+.mixer .mx-mid { border-color: #0b0b0d; box-shadow: 1px 0 0 rgba(255,255,255,0.05), -1px 0 0 rgba(255,255,255,0.05); }
+.mixer .faders { border-radius: 6px; background: linear-gradient(180deg, #0a0a0b, #121316); box-shadow: 0 0 0 4px rgba(0,0,0,0.30), 0 0 0 5px rgba(255,255,255,0.05), inset 0 2px 6px #000; }
+.mixer .fx { background: linear-gradient(180deg, #0a0b0c, #121316); box-shadow: inset 0 2px 6px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.06); border-color: #000; }
+.mixer .xf-wrap { border-radius: 6px; box-shadow: 0 0 0 3px rgba(0,0,0,0.20), 0 0 0 4px rgba(255,255,255,0.05); }
+/* gravírované popisky */
+.mixer .kl, .mixer .ttl, .mixer .fx-t, .mixer .xf-ab { text-shadow: 0 1px 0 rgba(0,0,0,0.85), 0 -1px 0 rgba(255,255,255,0.05); }
+/* dráhy faderů: rysky po stranách a hlubší drážka */
+.mixer .ch-f { background:
+    repeating-linear-gradient(to bottom, rgba(255,255,255,0.32) 0 1px, transparent 1px 10%) left top / 3px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgba(255,255,255,0.32) 0 1px, transparent 1px 10%) right top / 3px 100% no-repeat,
+    #070708; box-shadow: inset 0 0 8px rgba(0,0,0,1), 0 1px 0 rgba(255,255,255,0.07); }
+.mixer .xf { background:
+    repeating-linear-gradient(to right, rgba(255,255,255,0.28) 0 1px, transparent 1px 12.5%) left top / 100% 3px no-repeat,
+    repeating-linear-gradient(to right, rgba(255,255,255,0.28) 0 1px, transparent 1px 12.5%) left bottom / 100% 3px no-repeat,
+    #070708; box-shadow: inset 0 0 8px rgba(0,0,0,1), 0 1px 0 rgba(255,255,255,0.07); }
+/* hlavice faderů: rýhování a odlesk */
+.mixer .ch-f .vf-thumb { background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0.38) 0 1px, rgba(255,255,255,0.07) 1px 3px),
+    linear-gradient(#7a7e87, #3a3d44 46%, #17181b 54%, #4a4d55);
+  box-shadow: 0 3px 5px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.35); }
+.mixer .xf .vf-thumb { background:
+    repeating-linear-gradient(to right, rgba(0,0,0,0.38) 0 1px, rgba(255,255,255,0.07) 1px 3px),
+    linear-gradient(#7a7e87, #3a3d44 46%, #17181b 54%, #4a4d55);
+  box-shadow: 0 3px 5px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.35); }
+/* VU sloupce: skleněný odlesk */
+.mixer .vu { box-shadow: inset 0 0 4px #000, 0 1px 0 rgba(255,255,255,0.07); }
+
+/* ---------- PLAY / CUE: jemná záře při svícení a měkké pulzování při blikání ---------- */
+.rbtn::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; opacity: 0; }
+.b-cue::after { box-shadow: 0 0 12px 2px rgba(255,138,0,0.55), inset 0 0 10px rgba(255,138,0,0.30); }
+.b-play::after { box-shadow: 0 0 12px 2px rgba(31,220,92,0.55), inset 0 0 10px rgba(31,220,92,0.30); }
+.b-cue.lit::after, .b-play.lit::after { opacity: 1; }
+.b-cue.blink::after, .b-play.blink::after { animation: glowpulse 1.4s ease-in-out infinite; will-change: opacity; }
+.b-cue.blink::before, .b-play.blink::before { animation: glowpulse 1.4s ease-in-out infinite; }
+.b-cue.lit::before { border-color: #ffa238; box-shadow: 0 0 6px rgba(255,138,0,0.75); }
+.b-play.lit::before { border-color: #3df07a; box-shadow: 0 0 6px rgba(31,220,92,0.75); }
+.b-cue.lit, .b-cue.blink { text-shadow: 0 0 6px rgba(255,138,0,0.85); background: radial-gradient(circle at 50% 38%, rgba(255,138,0,0.26), rgba(255,138,0,0) 70%), radial-gradient(circle at 50% 35%, #3a3c42, #1a1b1f 70%); }
+.b-play.lit, .b-play.blink { background: radial-gradient(circle at 50% 38%, rgba(31,220,92,0.26), rgba(31,220,92,0) 70%), radial-gradient(circle at 50% 35%, #3a3c42, #1a1b1f 70%); }
+.b-play.lit svg, .b-play.blink svg { filter: drop-shadow(0 0 4px rgba(31,220,92,0.9)); }
+@keyframes glowpulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .b-cue.blink::before, .b-play.blink::before, .b-cue.blink::after, .b-play.blink::after { animation: none; opacity: 0.7; } }
+
+/* ---------- přehrávače (decky): kovové tělo, zapuštěné displeje, rubberové pady, realističtější jog ----------
+   Jen vzhled: stíny a pseudo-prvky s pointer-events: none, žádná změna rozměrů ani rozložení. */
+.deck.unit { isolation: isolate; border-color: #000; border-radius: 10px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.016) 0 1px, rgba(0,0,0,0.03) 1px 2px),
+    linear-gradient(180deg, #2a2c31 0%, #1c1d21 35%, #141518 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px #33353b, inset 0 -10px 18px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.65), 0 2px 0 #000; }
+.deck.unit::before { content: ''; position: absolute; inset: 3px; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3px, transparent 3.5px) left top / 7px 7px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3px, transparent 3.5px) right top / 7px 7px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3px, transparent 3.5px) left bottom / 7px 7px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3px, transparent 3.5px) right bottom / 7px 7px no-repeat; }
+.deck.unit::after { content: ''; position: absolute; left: 1px; right: 1px; top: 1px; height: 30%; border-radius: 9px 9px 0 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0)); }
+/* hlavička */
+.deck .d-num { background: linear-gradient(#eceff3, #aeb3bb 55%, #8f949c); text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.7); }
+.deck .d-eject { background: linear-gradient(#3d4047, #2a2c31 48%, #1f2125 52%, #2a2c31); border-color: #000;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 2px 3px rgba(0,0,0,0.55); }
+/* LCD displej: zapuštěné sklo s odleskem a světélkující číslice */
+.deck .lcd { position: relative; box-shadow: inset 0 0 14px rgba(0,40,90,0.25), inset 0 2px 6px rgba(0,0,0,0.9), 0 0 0 2px #0c0d0f, 0 0 0 3px rgba(255,255,255,0.06); }
+.deck .lcd::after { content: ''; position: absolute; inset: 0; border-radius: 5px; pointer-events: none;
+  background: linear-gradient(172deg, rgba(255,255,255,0.07), rgba(255,255,255,0) 42%); }
+.deck .t-val, .deck .b-val { text-shadow: 0 0 8px rgba(120,180,255,0.35); }
+.deck .lcd.warn .t-val { text-shadow: 0 0 8px rgba(255,46,59,0.55); }
+.deck .flag.on { box-shadow: 0 0 6px rgba(255,138,0,0.65); }
+.deck .flag.f-sync.on { box-shadow: 0 0 6px rgba(31,143,255,0.7); }
+.deck .flag.f-q.on { box-shadow: 0 0 6px rgba(220,224,230,0.45); }
+.deck .flag.f-loop.on { box-shadow: 0 0 6px rgba(31,220,92,0.65); }
+.deck .flag.f-vinyl.on { box-shadow: 0 0 6px rgba(97,180,255,0.7); }
+/* okno s vlnou / přehled: rámeček s fazetou */
+.deck .waves { box-shadow: inset 0 0 10px #000, 0 0 0 2px #0c0d0f, 0 0 0 3px rgba(255,255,255,0.06); }
+.deck .ov { box-shadow: inset 0 0 8px #000, 0 0 0 2px #0c0d0f, 0 0 0 3px rgba(255,255,255,0.06); }
+/* tlačítka: lesklé kovo-plastové */
+.unit .sq { background: linear-gradient(#3d4047, #2a2c31 48%, #1f2125 52%, #2a2c31);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(0,0,0,0.4), 0 2px 3px rgba(0,0,0,0.55); }
+.unit .sq:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.65), 0 1px 0 rgba(255,255,255,0.05); }
+/* pady: gumové s hloubkou; nastavené pady svítí barvou a mají odlesk */
+.deck .pad:not(.set) { border-radius: 5px; background:
+    radial-gradient(circle at 50% 0%, rgba(255,255,255,0.07), rgba(255,255,255,0) 60%),
+    linear-gradient(#303238, #1a1b1f);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -3px 5px rgba(0,0,0,0.5), 0 2px 3px rgba(0,0,0,0.6); }
+.deck .pad.set { border-radius: 5px; box-shadow: 0 0 12px var(--pc), inset 0 0 6px rgba(255,255,255,0.35), inset 0 -3px 5px rgba(0,0,0,0.25), 0 2px 3px rgba(0,0,0,0.6); }
+.deck .pad::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 48%; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,0.10), rgba(255,255,255,0)); }
+.deck .pad.set::after { background: linear-gradient(rgba(255,255,255,0.30), rgba(255,255,255,0)); }
+.deck .pad:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.6); }
+/* tempo fader: rysky u dráhy a rýhovaná hlavice */
+.deck .tempo-wrap .vf { background:
+    repeating-linear-gradient(to bottom, rgba(255,255,255,0.32) 0 1px, transparent 1px 10%) left 0 top 13px / 3px calc(100% - 26px) no-repeat,
+    repeating-linear-gradient(to bottom, rgba(255,255,255,0.32) 0 1px, transparent 1px 10%) right 0 top 13px / 3px calc(100% - 26px) no-repeat,
+    linear-gradient(rgba(255,255,255,0.32), rgba(255,255,255,0.32)) left 0 bottom 13px / 3px 1px no-repeat,
+    linear-gradient(rgba(255,255,255,0.32), rgba(255,255,255,0.32)) right 0 bottom 13px / 3px 1px no-repeat,
+    #070708;
+  box-shadow: inset 0 0 8px #000, 0 1px 0 rgba(255,255,255,0.07); }
+.deck .vf-thumb { background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0.38) 0 1px, rgba(255,255,255,0.07) 1px 3px),
+    linear-gradient(#7a7e87, #3a3d44 46%, #17181b 54%, #4a4d55);
+  box-shadow: 0 3px 5px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.35); }
+/* jog kolo: rýhovaný gumový okraj, plastický kovový talíř s odleskem, zasazený displej */
+.jog-ring { box-shadow: 0 0 0 2px #000, 0 6px 18px rgba(0,0,0,0.8), inset 0 2px 5px rgba(255,255,255,0.05), inset 0 -3px 6px rgba(0,0,0,0.5); }
+.jog-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255,255,255,0.09) 0 0.7deg, rgba(0,0,0,0.22) 0.7deg 3deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 77%, #000 78%, #000 91%, transparent 92%);
+  mask: radial-gradient(circle closest-side, transparent 77%, #000 78%, #000 91%, transparent 92%); }
+.jog-plat { box-shadow: inset 0 0 0 2px #2b2d31, inset 0 0 18px rgba(0,0,0,0.55), 0 0 0 2px #0b0c0e, 0 0 0 3px #4a4d54, 0 5px 10px rgba(0,0,0,0.75); }
+.jog-plat::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 25deg, rgba(255,255,255,0.30) 0deg, rgba(255,255,255,0) 28deg, rgba(255,255,255,0) 175deg, rgba(255,255,255,0.22) 205deg, rgba(255,255,255,0) 238deg); }
+.jog-mark { background: linear-gradient(#2a2c31, #000); box-shadow: 0 0 0 1px rgba(255,255,255,0.22), 0 1px 2px rgba(0,0,0,0.6); }
+.jog-center { box-shadow: inset 0 0 12px rgba(31,143,255,0.25), 0 0 0 2px #17181b, 0 0 0 3px #4a4d54, 0 2px 6px rgba(0,0,0,0.75); }
+.jog-center::after { content: ''; position: absolute; left: 6%; right: 6%; top: 2%; height: 42%; border-radius: 50% 50% 40% 40% / 90% 90% 30% 30%; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,0.10), rgba(255,255,255,0)); }
+
+/* COLOR knob: odsazený od LOW + gravírovaná dělicí linka, aby se nepletl s basem */
+.mixer .mx-ch .color-k { position: relative; margin-top: 8px; }
+.mixer .mx-ch .color-k::before { content: ''; position: absolute; top: -4px; bottom: -2px; left: -9px; right: -9px; border-radius: 7px; pointer-events: none;
+  border: 1px solid rgba(226,196,90,0.42); background: rgba(0,0,0,0.22);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.06), 0 0 6px rgba(226,196,90,0.12); }
+
+/* nápis značky nahoře na každém přehrávači (absolutně umístěný, bez vlivu na rozložení; deck má jen o 6 px větší horní okraj) */
+.deck.unit { padding-top: 14px; }
+.deck .d-brand { position: absolute; top: 3px; left: 22px; right: 22px; height: 10px; display: flex; align-items: center; gap: 9px; pointer-events: none; user-select: none; -webkit-user-select: none;
+  font-family: 'Orbitron', 'Helvetica Neue', Arial, sans-serif; font-weight: 700; font-size: 7.5px; line-height: 1; letter-spacing: 3px; white-space: nowrap; color: #9aa0aa;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.85), 0 -1px 0 rgba(255,255,255,0.06); justify-content: center; }
+.deck .d-brand::before, .deck .d-brand::after { content: ''; flex: 1; height: 1px; max-width: 90px;
+  background: linear-gradient(90deg, transparent, #000 40%, #000); box-shadow: 0 1px 0 rgba(255,255,255,0.07); }
+.deck .d-brand::after { background: linear-gradient(270deg, transparent, #000 40%, #000); }
+
+/* podpis v prázdném poli pod PHONES (absolutně umístěný, bez vlivu na rozložení; systémové psací písmo, žádné externí fonty) */
+.mixer .mx-mid { position: relative; }
+.mixer .mx-sign { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; pointer-events: none; user-select: none; -webkit-user-select: none; white-space: nowrap;
+  font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Lucida Handwriting", "Brush Script MT", "URW Chancery L", cursive; font-style: italic; font-weight: 400;
+  font-size: 20px; line-height: 1; letter-spacing: 0.5px; color: #c9cdd3; opacity: 0.8; transform: rotate(-5deg);
+  text-shadow: 0 0 6px rgba(97,180,255,0.35), 0 1px 0 rgba(0,0,0,0.8); }
+@media (max-width: 1250px) { .mixer .mx-sign { font-size: 17px; } }
+@media (max-width: 1000px) { .mixer .mx-sign { font-size: 14px; } }
+@media (max-width: 700px) { .mixer .mx-sign { display: none; } }
+
+/* talíř jog kola se při přehrávání skutečně otáčí: textura kovu je na otáčené vrstvě, odlesk zůstává stát jako od světla */
+.jog-rot { background:
+    repeating-conic-gradient(from 0deg, rgba(0,0,0,0.16) 0 1.2deg, rgba(0,0,0,0) 1.2deg 22.5deg),
+    conic-gradient(from 0deg, #8c9198, #d6dae0, #7c8188, #c9cdd3, #70757c, #d2d6dc, #868b92, #c4c8ce, #8c9198); }
+.jog-rot::before { content: ''; position: absolute; left: 50%; bottom: 6%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #bfe0ff, #1f8fff 70%); box-shadow: 0 0 6px rgba(31,143,255,0.8), 0 0 0 1px rgba(0,0,0,0.5); }
+.jog-plat::before { z-index: 2; }
+.jog-plat::after { z-index: 1; }
 </style>
 </head>
 <body>
@@ -509,6 +713,7 @@ body.lib-big { overflow: hidden; }
           <span class="clip" id="clip">CLIP</span>
           <span class="ttl" id="ttl-phones">PHONES</span>
           <div class="hp-row"><div class="kn" data-k="hpmix"></div><div class="kn" data-k="hplvl"></div></div>
+          <span class="mx-sign" aria-hidden="true">Dazante</span>
         </div>
         <div class="mx-ch" data-ch="1"><span class="cn">2</span></div>
       </div>
@@ -1968,9 +2173,14 @@ function makeKnob(host, o) {
   host.innerHTML = '<div class="knob' + (o.small ? ' sm' : '') + '" tabindex="0" role="slider" data-mid="' + o.id + '"><div class="rot"><span class="ind"></span></div></div><span class="kl"></span>';
   var k = host.firstChild, rot = k.firstChild, lbl = host.lastChild;
   lbl.textContent = o.label; k.setAttribute('aria-label', o.aria || o.label);
+  var dflt = (def - min) / (max - min), bip = Math.abs(dflt - 0.5) < 0.02;
+  k.style.setProperty('--d', (dflt * 270).toFixed(1) + 'deg');
   function draw() {
     var f = (v - min) / (max - min);
     rot.style.transform = 'rotate(' + (-135 + 270 * f) + 'deg)';
+    k.style.setProperty('--p', f.toFixed(4));
+    k.style.setProperty('--lo', (bip ? Math.min(f, 0.5) : 0) * 270 + 'deg');
+    k.style.setProperty('--hi', (bip ? Math.max(f, 0.5) : f) * 270 + 'deg');
     k.setAttribute('aria-valuenow', String(Math.round(f * 100)));
     if (o.kill) host.classList.toggle('kill', v <= min + 0.03 * (max - min));
   }
@@ -1979,10 +2189,10 @@ function makeKnob(host, o) {
   k.addEventListener('pointerdown', function (e) {
     if (document.body.classList.contains('learn')) return;
     if (e.button !== 0) return;
-    drag = true; sy = e.clientY; sv = v; try { k.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); k.focus({ preventScroll: true });
+    drag = true; k.classList.add('drag'); sy = e.clientY; sv = v; try { k.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); k.focus({ preventScroll: true });
   });
   k.addEventListener('pointermove', function (e) { if (!drag) return; var dv = (sy - e.clientY) / (e.shiftKey ? 600 : 160) * (max - min); set(sv + dv); });
-  var end = function () { drag = false; };
+  var end = function () { drag = false; k.classList.remove('drag'); };
   k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end); k.addEventListener('lostpointercapture', end);
   k.addEventListener('dblclick', function () { set(def); });
   k.addEventListener('wheel', function (e) { e.preventDefault(); set(v - Math.sign(e.deltaY) * (max - min) * (e.shiftKey ? 0.005 : 0.03)); }, { passive: false });
@@ -2055,6 +2265,7 @@ function deckHTML(i) {
   var n = i + 1, pads = '';
   for (var p = 0; p < 8; p++) pads += '<button type="button" class="pad" data-p="' + p + '" style="--pc:' + HOT_COLORS[p] + '">' + 'ABCDEFGH'[p] + '<span class="pt"></span></button>';
   return '' +
+    '<div class="d-brand" aria-hidden="true">SYNTHLUCIDA.COM</div>' +
     '<div class="d-head"><span class="d-num">' + n + '</span><div class="d-title"><div class="d-name"></div><div class="d-sub"></div></div><button type="button" class="d-eject" title="Eject" aria-label="Eject">⏏</button></div>' +
     '<div class="lcd"><div class="lcd-time" title="REMAIN / ELAPSED"><span class="t-lbl"></span><span class="t-val">--:--.-</span></div>' +
     '<div class="lcd-bpm"><span class="b-val">---.--</span><span class="b-lbl">BPM</span></div>' +
@@ -2543,6 +2754,9 @@ function frame() {
   if (document.hidden) return;
   var now = performance.now();
   var moving = decks.some(function (d) { return d.pl || d.scratching || d.dirty || (d.r !== 0); });
+  decks.forEach(function (d) {
+    if (d.track && d.el && d.el.root && (d.pl || d.scratching || d.r)) d.el['jog-rot'].style.transform = 'rotate(' + ((posSec(d) * RPS * 360) % 360).toFixed(2) + 'deg)';
+  });
   decks.forEach(function (d) {
     if (d.pl || d.scratching || d.dirty || d.r) { drawWave(d); drawOverview(d); }
   });
