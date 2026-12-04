@@ -4125,6 +4125,10 @@
   html.dj-open body > *:not(#dj-overlay):not(.app-toast) { visibility: hidden !important; }
   html.dj-open, html.dj-open body { overflow: hidden !important; }
   html.dj-open .app-toast { z-index: 10045; }
+  /* Okno "DJ konzole potřebuje pro první spuštění internet" (offline a dj.html není v mezipaměti) */
+  .dj-offline-window { text-align: center; }
+  .dj-offline-window .tm-head { justify-content: space-between; }
+  .dj-offline-text { margin: 0; font-size: 13px; line-height: 1.55; }
   .fm-overlay { position: fixed; inset: 0; z-index: 10010; display: flex; align-items: stretch; justify-content: center; padding: 18px 22px; box-sizing: border-box; background: rgba(0,0,0,0.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   .fm-overlay[hidden] { display: none; }
   .fm-frame { width: 100%; max-width: 1500px; height: 100%; border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; background: #0d0d12; box-shadow: 0 12px 40px rgba(0,0,0,0.7); }
@@ -5294,6 +5298,13 @@
     <div class="myfiles-upload-track"><div class="myfiles-upload-fill" id="mf-busy-fill"></div></div>
     <div class="mf-busy-name" id="mf-busy-name"></div>
     <p class="mf-busy-note" id="mf-busy-note"></p>
+  </div>
+</div>
+<div class="tm-overlay" id="dj-offline-window" role="dialog" aria-modal="true" aria-labelledby="dj-offline-title" hidden>
+  <div class="tm-window dj-offline-window">
+    <div class="tm-head"><span class="tm-title" id="dj-offline-title">SYNTHLUCIDA DJ</span><button type="button" class="tm-close" id="dj-offline-x" aria-label="Close" title="Close">✕</button></div>
+    <p class="dj-offline-text" id="dj-offline-text"></p>
+    <div class="tm-actions"><button type="button" class="btn-feature" id="dj-offline-ok">OK</button></div>
   </div>
 </div>
 <div class="tm-overlay" id="onair-window" role="dialog" aria-modal="true" aria-label="ON AIR" hidden>
@@ -25197,8 +25208,61 @@
       close: function () { window.closeDj(); },
       isOpen: function () { return open; }
     };
+    // --- OFFLINE: dj.html se při prvním spuštění stahuje ze sítě. Když je uživatel offline a DJ není v mezipaměti,
+    // ukáže se okno místo prázdného okna s chybou prohlížeče. Online (obvyklý případ) se nic nemění.
+    var checking = false, offlineWired = false, offlineOpener = null;
+    function djLoadedInFrame() { var f = frame(); return !!f && String(f.getAttribute('src') || '').indexOf('dj.html') === 0; }
+    // true = dj.html jde otevřít bez internetu (nebo to nejde zjistit - pak DJ nebráníme), false = v mezipaměti zjevně není
+    function djAvailable() {
+      return new Promise(function (resolve) {
+        var done = false;
+        function fin(v) { if (!done) { done = true; resolve(v); } }
+        setTimeout(function () { fin(true); }, 2500);
+        try {
+          if (!window.caches || typeof caches.match !== 'function') { fin(true); return; }
+          caches.match('dj.html', { ignoreSearch: true }).then(function (r) { fin(!!r); }, function () { fin(true); });
+        } catch (e) { fin(true); }
+      });
+    }
+    function offlineWin() { return document.getElementById('dj-offline-window'); }
+    function hideOfflineWin() {
+      var w = offlineWin(); if (!w || w.hidden) return;
+      w.hidden = true;
+      if (offlineOpener && typeof offlineOpener.focus === 'function' && document.contains(offlineOpener)) { try { offlineOpener.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      offlineOpener = null;
+    }
+    function showOfflineWin() {
+      var txt = msg('The DJ console needs an internet connection for its first launch. Connect to the internet and try again.', 'DJ konzole potřebuje pro první spuštění internet. Připojte se k internetu a zkuste to znovu.');
+      var w = offlineWin();
+      if (!w) { try { showToast(txt, '📡'); } catch (e) { /* ignore */ } return; }
+      var t = document.getElementById('dj-offline-text'); if (t) t.textContent = txt;
+      var x = document.getElementById('dj-offline-x'); if (x) { var c = msg('Close', 'Zavřít'); x.setAttribute('aria-label', c); x.setAttribute('title', c); }
+      if (!offlineWired) {
+        offlineWired = true;
+        var ok = document.getElementById('dj-offline-ok');
+        if (ok) ok.addEventListener('click', hideOfflineWin);
+        if (x) x.addEventListener('click', hideOfflineWin);
+        w.addEventListener('click', function (e) { if (e.target === w) hideOfflineWin(); });
+        window.addEventListener('keydown', function (e) {
+          var ww = offlineWin();
+          if (e.key === 'Escape' && ww && !ww.hidden) { e.preventDefault(); e.stopImmediatePropagation(); hideOfflineWin(); }
+        }, true);
+      }
+      offlineOpener = document.activeElement;
+      w.hidden = false;
+      var b = document.getElementById('dj-offline-ok'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
     window.openDj = function () {
       if (!canOpen()) { showToast(msg('SYNTHLUCIDA DJ is made for a computer screen.', 'SYNTHLUCIDA DJ je určený pro počítač.'), '🖥'); return; }
+      if (open || checking) return;
+      if (navigator.onLine === false && !djLoadedInFrame()) {
+        checking = true;
+        djAvailable().then(function (ok) { checking = false; if (ok) doOpen(); else showOfflineWin(); }, function () { checking = false; doOpen(); });
+        return;
+      }
+      doOpen();
+    };
+    function doOpen() {
       if (open) return;
       if (!overlay) {
         overlay = document.createElement('div');
