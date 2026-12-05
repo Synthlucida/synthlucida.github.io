@@ -57,6 +57,7 @@ try { if (window.parent === window && !(matchMedia('(hover: hover) and (pointer:
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
   "featureList": [
     "Two decks with jog wheel, tempo fader, pitch bend and vinyl scratch",
+    "CD / LP switch: jog wheel or a DJ turntable with strobe dots and tonearm",
     "Colored 3-band waveforms (bass, mids, highs) with beat grid",
     "Automatic BPM detection, beat sync and quantize",
     "8 hot cues per track, auto loops and beat jump",
@@ -938,12 +939,219 @@ body.pwr-test .deck .flag.f-q { background: #c9cdd3; box-shadow: 0 0 6px rgba(22
 body.pwr-test .deck .flag.f-loop { background: var(--green); box-shadow: 0 0 6px rgba(31,220,92,0.65); }
 body.pwr-test .deck .flag.f-vinyl { background: var(--blue2); box-shadow: 0 0 6px rgba(97,180,255,0.7); }
 @media (prefers-reduced-motion: reduce) { body.pwr-boot .deck *, body.pwr-boot .mixer * { animation: none !important; } .pwr { animation: none !important; } }
+
+/* ========== 12/2026: spodní pole decku, realističtější displeje, tempo fader, křivka crossfaderu ========== */
+/* spodní pole decku (HOT CUE pady + QUANTIZE / VINYL / TAP / mřížka) v zapuštěném rámečku jako CUE / PLAY */
+.deck .d-bottom { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 7px 7px 6px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.05); background: linear-gradient(180deg, #0a0a0b, #121316);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.9), 0 0 0 1px #000, 0 1px 0 rgba(255,255,255,0.07); }
+.deck .d-bottom .d-tools { padding-top: 6px; border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+
+/* LCD displej: podsvícené sklo, jemná mřížka pixelů, odlesk, zářící číslice a tušené nesvítící segmenty */
+.deck .lcd { border-color: #000; background-color: #02060c;
+  background-image: radial-gradient(130% 120% at 50% -10%, rgba(60,120,200,0.22), rgba(20,50,100,0.08) 45%, rgba(0,0,0,0) 75%);
+  box-shadow: inset 0 0 18px rgba(0,30,80,0.45), inset 0 2px 7px rgba(0,0,0,0.95), inset 0 -1px 0 rgba(120,170,255,0.06),
+    0 0 0 2px #0a0b0d, 0 0 0 3px #2a2c31, 0 0 0 4px #08090a, 0 1px 0 4px rgba(255,255,255,0.07); }
+.deck .lcd.warn { background-image: radial-gradient(130% 120% at 50% -10%, rgba(255,50,60,0.18), rgba(120,20,30,0.06) 45%, rgba(0,0,0,0) 75%); }
+.deck .lcd::before { content: ''; position: absolute; inset: 0; border-radius: 5px; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, rgba(0,0,0,0) 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,0.10) 0 1px, rgba(0,0,0,0) 1px 3px); }
+.deck .lcd::after { z-index: 2; background: linear-gradient(168deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 38%, rgba(255,255,255,0) 40%), linear-gradient(0deg, rgba(255,255,255,0.025), rgba(255,255,255,0) 30%); }
+.deck .t-val, .deck .b-val { position: relative; }
+.deck .t-val, .deck .b-val:not(.guess) { color: #eef6ff; }
+.deck .t-val, .deck .b-val { text-shadow: 0 0 1px rgba(255,255,255,0.9), 0 0 6px rgba(110,180,255,0.55), 0 0 14px rgba(60,140,255,0.25); }
+.deck .t-val::before, .deck .b-val::before { content: attr(data-g); position: absolute; left: 0; top: 0; color: rgba(150,190,240,0.08); text-shadow: none; pointer-events: none; }
+.deck .t-lbl, .deck .b-lbl { color: #5f88b8; text-shadow: 0 0 4px rgba(80,150,255,0.35); }
+.deck .tempo-read { color: #cfe3ff; text-shadow: 0 0 5px rgba(110,180,255,0.45); }
+.deck .flag:not(.on) { color: rgba(120,160,210,0.22); }
+body:not(.pwr-on) .deck .lcd { background-image: none;
+  box-shadow: inset 0 2px 7px rgba(0,0,0,0.95), 0 0 0 2px #0a0b0d, 0 0 0 3px #2a2c31, 0 0 0 4px #08090a, 0 1px 0 4px rgba(255,255,255,0.07); }
+
+/* TEMPO FADER: svítící ryska na hlavici a podsvícená dráha od nuly k hlavici (ukazuje, o kolik je tempo posunuté); s vypínačem zhasne */
+.deck .tempo-f .vf-thumb { z-index: 2; }
+.deck .tempo-f .vf-thumb::after { background: #fff; box-shadow: 0 0 6px 1px rgba(97,180,255,0.9), 0 0 2px #fff; transition: background .6s, box-shadow .6s; }
+.deck .tempo-f.locked .vf-thumb::after { background: var(--blue); box-shadow: 0 0 7px 1px rgba(31,143,255,0.95); }
+.deck .tempo-f::after { content: ''; position: absolute; left: 50%; width: 3px; margin-left: -1.5px; z-index: 1; pointer-events: none; border-radius: 2px;
+  top: calc(13px + var(--f0, 0.5) * (100% - 26px)); height: calc(var(--fh, 0) * (100% - 26px));
+  background: var(--blue2); box-shadow: 0 0 6px 1px rgba(97,180,255,0.75); transition: opacity .6s ease .2s; }
+.deck .tempo-f.locked::after { background: var(--blue); box-shadow: 0 0 7px 1px rgba(31,143,255,0.85); }
+.deck .tempo-f:active .vf-thumb, .deck .tempo-f:focus-visible .vf-thumb { filter: brightness(1.15); }
+.deck .tempo-f:focus-visible { outline: 1px solid rgba(97,180,255,0.6); outline-offset: 1px; }
+.deck .tempo-scale span:nth-child(2) { color: #9fc8f5; text-shadow: 0 0 5px rgba(97,180,255,0.5); transition: color .6s, text-shadow .6s; }
+body:not(.pwr-on) .deck .tempo-f::after { opacity: 0; transition: opacity .2s; }
+body:not(.pwr-on) .deck .tempo-f .vf-thumb::after { background: #55585f; box-shadow: none; }
+body:not(.pwr-on) .deck .tempo-scale span:nth-child(2) { color: var(--dim); text-shadow: none; }
+@keyframes tfBoot { 0% { background: #55585f; box-shadow: none; } 20% { background: #fff; box-shadow: 0 0 10px 3px rgba(97,180,255,1); } 45% { background: #55585f; box-shadow: none; } 65% { background: #fff; box-shadow: 0 0 10px 3px rgba(255,170,60,0.9); } 100% { background: #fff; box-shadow: 0 0 6px 1px rgba(97,180,255,0.9), 0 0 2px #fff; } }
+body.pwr-boot .deck .tempo-f .vf-thumb::after { animation: tfBoot 1.5s ease-out .15s both; }
+
+/* KŘIVKA CROSSFADERU: zapnutá varianta svítí (modře jako ryska crossfaderu), druhá je ztlumená */
+.mixer .xf-c { --c: 97,180,255; color: #6f9fd0; border-color: #0f2a4d; transition: color .15s, border-color .15s, box-shadow .15s, text-shadow .15s; }
+.mixer .xf-c:hover { color: #fff; }
+.mixer .xf-c.on { color: #fff; border-color: rgb(var(--c)); text-shadow: 0 0 6px rgba(var(--c),0.9);
+  background: radial-gradient(circle at 50% 40%, rgba(var(--c),0.28), rgba(var(--c),0) 75%), linear-gradient(#34363c, #23252a);
+  box-shadow: 0 0 8px 1px rgba(var(--c),0.6), inset 0 0 6px rgba(var(--c),0.35); }
+
+/* vypnutá konzole: neviditelná vlna ani tlačítka zoomu nereagují (dřív šlo tažením po zhasnuté vlně posouvat skladbu) */
+body:not(.pwr-on) .wv, body:not(.pwr-on) .zoom { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { body.pwr-boot .deck .tempo-f .vf-thumb::after { animation: none; } }
+
+/* VĚTRÁČEK v mixeru (vedle faderu 2) - stejný jako na deckách, točí se podle vypínače */
+.mixer .mx-fan { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.mixer .mx-fan .fan { display: block; position: relative; left: auto; top: auto; width: 36px; height: 36px; }
+@media (max-width: 1250px) { .mixer .mx-fan .fan { width: 32px; height: 32px; } }
+
+/* ZDÍŘKA PRO SLUCHÁTKA na přední hraně mixeru (vpravo dole) se zastrčeným jackem a kusem kabelu na stole */
+.mixer .mx-jack { position: absolute; right: 24px; top: calc(100% - 8px); width: 216px; height: 32px; z-index: 8; pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
+.mixer .mx-jack svg { display: block; overflow: visible; }
+.mixer .mx-jack .jk-dot { transition: opacity .6s; }
+body:not(.pwr-on) .mixer .mx-jack .jk-dot { opacity: 0.35; }
+
+/* PROPOJOVACÍ KABELY (cinch L / R) v mezerách mezi decky a mixerem: konektory zastrčené do boků, kabel se prověsí na stůl */
+.rig > .rig-cab { position: absolute; top: 22px; width: calc(var(--rg) + 12px); height: 112px; z-index: 5; pointer-events: none; overflow: visible;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.55)); }
+.rig > .rig-cab.l { left: calc(50% - var(--mw) / 2 - var(--rg) - 6px); }
+.rig > .rig-cab.r { left: calc(50% + var(--mw) / 2 - 6px); transform: scaleX(-1); }
+
+/* TAP, BPM ÷2 / ×2, mřížka ◀ GRID 1. ▶ a JUMP: při stisku se krátce rozsvítí (držené ◀ ▶ svítí, dokud jsou držené) */
+.d-body .sq.b-jb, .d-body .sq.b-jf { --hc: 31,220,92; }
+.d-tools .sq.b-tap, .d-tools .sq.b-half, .d-tools .sq.b-dbl, .d-tools .sq.b-gl, .d-tools .sq.b-set1, .d-tools .sq.b-gr { --hc: 97,180,255; }
+.d-body .sq.b-jb.hit, .d-body .sq.b-jf.hit,
+.d-tools .sq.b-tap.hit, .d-tools .sq.b-half.hit, .d-tools .sq.b-dbl.hit, .d-tools .sq.b-gl.hit, .d-tools .sq.b-set1.hit, .d-tools .sq.b-gr.hit {
+  color: #fff; border-color: rgb(var(--hc)); text-shadow: 0 0 6px rgba(var(--hc),0.95);
+  background: radial-gradient(circle at 50% 40%, rgba(var(--hc),0.35), rgba(var(--hc),0) 78%), linear-gradient(#34363c, #23252a);
+  box-shadow: 0 0 9px 1px rgba(var(--hc),0.65), inset 0 0 7px rgba(var(--hc),0.4); transition: none; }
+
+/* nápis podél levé hrany mixeru (jen potisk, nesvítí) */
+.mixer .mx-ch[data-ch="0"] { position: relative; }
+.mixer .mx-love { position: absolute; left: 1px; top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; white-space: nowrap; pointer-events: none; user-select: none; -webkit-user-select: none;
+  font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif; font-weight: 300; font-style: italic; font-size: 8px; letter-spacing: 1.6px; color: #7d828b; opacity: 0.85;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.85), 0 -1px 0 rgba(255,255,255,0.04); }
+@media (max-width: 1250px) { .mixer .mx-love { font-size: 7px; letter-spacing: 1.2px; } }
+
+/* ---------- GRAMOFON (přepínač CD / LP) ---------- */
+.tt-sw { position: absolute; right: 1px; top: 0; z-index: 3; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 3px 4px 4px; border-radius: 5px; cursor: pointer;
+  border: 1px solid #000; background: linear-gradient(#26282d, #15161a); box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 3px rgba(0,0,0,0.6); -webkit-tap-highlight-color: transparent; }
+@container (min-width: 100px) { .tt-sw { display: flex; } }
+.tt-sw:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tt-sw .tw-l { display: flex; gap: 5px; font-style: normal; }
+.tt-sw i { font-style: normal; font-size: 7px; font-weight: 800; letter-spacing: 0.6px; color: #5d626b; transition: color .2s, text-shadow .2s; }
+.tt-sw .tw-tr { position: relative; width: 26px; height: 9px; border-radius: 5px; background: #050506; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,0.06); }
+.tt-sw .tw-k { position: absolute; left: 1px; top: 1px; width: 12px; height: 7px; border-radius: 4px; transition: left .18s ease;
+  background: linear-gradient(#c9cdd3, #6d7179); box-shadow: 0 1px 2px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.6); }
+.tt-sw.on .tw-k { left: 13px; }
+.tt-sw:not(.on) .tw-cd, .tt-sw.on .tw-lp { color: #cfe6ff; text-shadow: 0 0 5px rgba(97,180,255,0.9); }
+body:not(.pwr-on) .tt-sw i { color: #4a4d54 !important; text-shadow: none !important; }
+.tt-lbl, .tt-arm { display: none; }
+/* deska v gramofonovém režimu: hliníkový talíř se 4 řadami stroboskopických teček (otáčí se s deskou), červená dioda je osvětluje */
+.deck.tt .jog-led, .deck.tt .jog-mark, .deck.tt .jog-center > *, .deck.tt .jog-center::after, .deck.tt .jog-ring::before { display: none; }
+.deck.tt .jog::before { content: ''; position: absolute; inset: -2.5%; border-radius: 9%; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,0.012) 0 1px, rgba(0,0,0,0.04) 1px 3px), linear-gradient(150deg, #2c2e33, #17181b 60%, #101114);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px #000, 0 3px 8px rgba(0,0,0,0.7); }
+.deck.tt .jog-ring { inset: 9%; background: #08090a; box-shadow: 0 0 0 1px #000, 0 4px 9px rgba(0,0,0,0.8); }
+.deck.tt .jog-plat { inset: 10%; background: #0b0b0c; box-shadow: 0 0 0 1px #000, 0 2px 6px rgba(0,0,0,0.8); }
+.deck.tt .jog-plat::before { z-index: 2; background: conic-gradient(from 20deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.12) 22deg, rgba(255,255,255,0) 48deg, rgba(255,255,255,0) 180deg, rgba(255,255,255,0.09) 202deg, rgba(255,255,255,0) 228deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 30%, #000 31% 81%, transparent 82%); mask: radial-gradient(circle closest-side, transparent 0 30%, #000 31% 81%, transparent 82%); }
+.deck.tt .jog-plat::after { display: block; z-index: 3; background: radial-gradient(circle at 8% 92%, rgba(255,70,45,0.42), rgba(255,70,45,0.12) 22%, rgba(255,70,45,0) 42%); transition: opacity .4s; }
+body:not(.pwr-on) .deck.tt .jog-plat::after { opacity: 0; }
+.deck.tt .jog-rot { inset: 0;
+  background:
+    radial-gradient(circle closest-side, rgba(0,0,0,0) 0 38%, rgba(255,255,255,0.05) 38.6%, rgba(0,0,0,0) 39.4% 52%, rgba(255,255,255,0.05) 52.6%, rgba(0,0,0,0) 53.4% 66%, rgba(255,255,255,0.05) 66.6%, rgba(0,0,0,0) 67.4% 78.5%, rgba(255,255,255,0.08) 80%, rgba(0,0,0,0) 81.5%),
+    radial-gradient(circle closest-side, rgba(0,0,0,0) 0 82%, #050506 82% 84%, #8f949c 84.2%, #e4e7eb 86%, #b5bac1 92%, #dfe2e6 97%, #6b6f76 100%),
+    repeating-radial-gradient(circle closest-side, #111113 0 0.7%, #09090a 0.7% 1.6%),
+    #070708; }
+.deck.tt .jog-rot::before, .deck.tt .jog-rot::after { content: ''; display: block; position: absolute; inset: 0; left: 0; bottom: 0; width: auto; height: auto; margin: 0; border-radius: 50%; pointer-events: none; opacity: 1; box-shadow: none; }
+.deck.tt .jog-rot::before { background: repeating-conic-gradient(#f6f7f9 0 1.5deg, #6f747b 1.5deg 3.6deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 85.4%, #000 85.8% 88.2%, transparent 88.6% 92.6%, #000 93% 95.4%, transparent 95.8%);
+  mask: radial-gradient(circle closest-side, transparent 0 85.4%, #000 85.8% 88.2%, transparent 88.6% 92.6%, #000 93% 95.4%, transparent 95.8%); }
+.deck.tt .jog-rot::after { background: repeating-conic-gradient(#f6f7f9 0 1.5deg, #6f747b 1.5deg 3.75deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 89.2%, #000 89.6% 92%, transparent 92.4% 96.4%, #000 96.8% 99.2%, transparent 99.6%);
+  mask: radial-gradient(circle closest-side, transparent 0 89.2%, #000 89.6% 92%, transparent 92.4% 96.4%, #000 96.8% 99.2%, transparent 99.6%); }
+body:not(.pwr-on) .deck.tt .jog-rot::before { opacity: 1; }
+.deck.tt .tt-arm .tt-led { filter: drop-shadow(0 0 1.5px #ff3b2b) drop-shadow(0 0 3px rgba(255,60,40,0.8)); transition: opacity .4s, filter .4s; }
+body:not(.pwr-on) .deck.tt .tt-arm .tt-led { opacity: 0.25; filter: none; }
+.deck.tt .tt-lbl { display: flex; position: absolute; inset: 36.5%; border-radius: 50%; flex-direction: column; align-items: center; justify-content: space-between; padding: 14% 0 13%;
+  background: radial-gradient(circle, #e9eaec 0 7%, rgba(0,0,0,0) 7.5%), radial-gradient(circle, rgba(0,0,0,0) 0 82%, rgba(0,0,0,0.22) 83%, rgba(0,0,0,0) 86%), radial-gradient(circle at 40% 35%, var(--lbc1), var(--lbc2));
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.6); font-family: 'Orbitron', 'Helvetica Neue', Arial, sans-serif; font-weight: 700; color: rgba(10,10,12,0.78); line-height: 1; }
+#deck0 .tt-lbl { --lbc1: #ffad42; --lbc2: #d96a00; }
+#deck1 .tt-lbl { --lbc1: #5fb0ff; --lbc2: #1767c9; }
+.deck.tt .tt-lbl .tl1, .deck.tt .tt-lbl .tl2 { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+.deck.tt .tt-lbl .tl1 { top: 25%; font-size: 4.4px; letter-spacing: 0.3px; }
+.deck.tt .tt-lbl .tl2 { bottom: 22%; font-size: 6px; letter-spacing: 0.4px; }
+.deck.tt .jog-center { inset: 47.6%; border: 0; background: radial-gradient(circle at 38% 32%, #f4f6f8, #8e939b 60%, #3a3c42) !important; box-shadow: 0 1px 2px rgba(0,0,0,0.85) !important; }
+.deck.tt .tt-arm { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 3; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5)); }
+
+/* ---------- tlačítko i a ZADNÍ STRANA PULTU (otočení, výrobní štítek, poděkování) ---------- */
+.info-btn { flex: none; width: 20px; height: 20px; padding: 0; margin-left: -2px; border-radius: 50%; border: 1px solid var(--edge2); background: linear-gradient(#26282d, #16171a); color: var(--blue2);
+  font: italic 700 12px/18px Georgia, "Times New Roman", serif; text-align: center; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.1); transition: color .15s, border-color .15s, box-shadow .15s; }
+.info-btn:hover, .info-btn:focus-visible { color: #fff; border-color: var(--blue2); outline: none; box-shadow: 0 0 8px rgba(97,180,255,0.5); }
+.info-btn.on { color: #fff; border-color: var(--blue); box-shadow: 0 0 8px rgba(31,143,255,0.7), inset 0 0 6px rgba(31,143,255,0.35); }
+@keyframes rigOut { from { transform: perspective(2200px) rotateY(0deg); } to { transform: perspective(2200px) rotateY(90deg); } }
+@keyframes rigIn { from { transform: perspective(2200px) rotateY(-90deg); } to { transform: perspective(2200px) rotateY(0deg); } }
+.rig.turn-out { animation: rigOut .24s ease-in forwards; }
+.rig.turn-in { animation: rigIn .28s ease-out; }
+.rig.show-back > :not(.rig-back) { visibility: hidden; }
+.rig-back { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 22px 28px 20px; border-radius: 12px; overflow: hidden;
+  border: 1px solid #000;
+  background:
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) left 8px top 8px / 8px 8px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) right 8px top 8px / 8px 8px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) left 8px bottom 8px / 8px 8px no-repeat,
+    radial-gradient(circle at 50% 38%, #8a8f99 0 1px, #4a4d54 1.5px, #1b1c1f 3.5px, transparent 4px) right 8px bottom 8px / 8px 8px no-repeat,
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.016) 0 1px, rgba(0,0,0,0.03) 1px 2px),
+    linear-gradient(180deg, #24262b 0%, #191a1e 45%, #121316 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px #33353b, inset 0 -10px 18px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.65); }
+.rig-back[hidden] { display: none; }
+.rb-vents { flex: none; align-self: center; width: min(62%, 760px); height: 34px; border-radius: 4px;
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 6px, #040405 6px 30px, rgba(0,0,0,0) 30px 36px) 0 0 / 100% 12px no-repeat,
+    repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 24px, #040405 24px 48px, rgba(0,0,0,0) 48px 54px) 0 22px / 100% 12px no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,0.06)); }
+.rb-close { position: absolute; top: 14px; right: 26px; min-height: 28px; padding: 3px 12px; font-size: 10px; }
+.rb-mid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 44px; }
+.rb-plate { position: relative; flex: none; width: 330px; padding: 16px 18px 14px; border-radius: 6px; color: #1b1c20; font-family: Arial, "Helvetica Neue", sans-serif;
+  background:
+    radial-gradient(circle at 50% 40%, #fdfdfe 0 1px, #9ea3aa 1.6px, #5f636a 2.6px, transparent 3px) left 6px top 6px / 7px 7px no-repeat,
+    radial-gradient(circle at 50% 40%, #fdfdfe 0 1px, #9ea3aa 1.6px, #5f636a 2.6px, transparent 3px) right 6px top 6px / 7px 7px no-repeat,
+    radial-gradient(circle at 50% 40%, #fdfdfe 0 1px, #9ea3aa 1.6px, #5f636a 2.6px, transparent 3px) left 6px bottom 6px / 7px 7px no-repeat,
+    radial-gradient(circle at 50% 40%, #fdfdfe 0 1px, #9ea3aa 1.6px, #5f636a 2.6px, transparent 3px) right 6px bottom 6px / 7px 7px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.18) 0 1px, rgba(0,0,0,0.03) 1px 3px),
+    linear-gradient(160deg, #eef0f3, #c6cbd2 55%, #dfe2e6);
+  box-shadow: 0 0 0 1px #6d7179, 0 3px 8px rgba(0,0,0,0.7), inset 0 1px 0 #fff; transform: rotate(-0.6deg); }
+.rp-top { display: flex; align-items: baseline; gap: 6px; padding-bottom: 7px; border-bottom: 2px solid #1b1c20; }
+.rp-brand, .rp-dj { font-family: 'Orbitron', "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: 2px; }
+.rp-dj { color: #0f5fbf; }
+.rp-model { margin: 7px 0 8px; font-size: 9.5px; font-weight: 700; letter-spacing: 1px; }
+.rp-spec { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 9px; letter-spacing: 0.6px; }
+.rp-spec dt { font-weight: 700; color: #44474e; }
+.rp-spec dd { margin: 0; font-family: Consolas, Menlo, monospace; font-weight: 700; }
+.rp-love { margin: 10px 0 8px; padding: 5px 0; border-top: 1px solid #8b9097; border-bottom: 1px solid #8b9097; text-align: center; font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; }
+.rp-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rp-bar { width: 120px; height: 22px; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 3px, #111 3px 4px, transparent 4px 7px, #111 7px 10px, transparent 10px 11px, #111 11px 12px, transparent 12px 15px); }
+.rp-web { font-family: Consolas, Menlo, monospace; font-size: 10px; font-weight: 700; }
+.rp-warn { margin-top: 8px; font-size: 8px; font-weight: 800; letter-spacing: 0.8px; color: #8a1a10; }
+.rb-note { flex: 0 1 470px; min-width: 0; padding: 18px 22px 14px; border-radius: 10px; background: rgba(5,6,8,0.75); border: 1px solid #2d3036;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.05); text-align: center; }
+.rb-note p { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: #e3e6ea; }
+.rb-sign { text-align: right; font-family: 'Orbitron', "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 1px; color: var(--orange); text-shadow: 0 0 8px rgba(255,138,0,0.45); }
+.rb-io { flex: none; display: flex; justify-content: center; align-items: flex-end; gap: 46px; padding: 12px 0 4px; border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+.rb-io .io { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rb-io .io:first-child, .rb-io .io:nth-child(2) { display: grid; grid-template-columns: auto auto; column-gap: 10px; row-gap: 6px; justify-items: center; }
+.rb-io .io:first-child i, .rb-io .io:nth-child(2) i { grid-column: 1 / -1; }
+.rb-io i { font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 1px; color: #8f949c; text-shadow: 0 1px 0 #000; }
+.rca { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #050506 0 22%, #c9cdd3 24% 40%, #6d7179 44%, #1a1b1f 48% 62%, var(--rc) 64% 82%, #0a0a0b 86%); box-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+.rca.r { --rc: #c8202a; } .rca.w { --rc: #e8eaee; }
+.jack { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle, #000 0 20%, #c9cdd3 24% 46%, #6d7179 50%, #1d1e22 56% 100%); box-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+.usb { width: 30px; height: 14px; border-radius: 2px; border: 2px solid #9aa0a8; background: linear-gradient(#000 0 45%, #2a2c31 45% 70%, #000 70%); }
+.iec { width: 40px; height: 26px; border-radius: 4px 4px 8px 8px; border: 2px solid #3a3d43; background: radial-gradient(circle, #9aa0a8 0 2px, transparent 2.5px) 9px 7px / 9px 10px no-repeat, radial-gradient(circle, #9aa0a8 0 2px, transparent 2.5px) 19px 7px / 9px 10px no-repeat, radial-gradient(circle, #9aa0a8 0 2px, transparent 2.5px) 14px 13px / 9px 10px no-repeat, #050506; }
+@media (max-height: 960px) { .rb-vents { height: 26px; } .rb-vents { background-size: 100% 10px, 100% 10px; background-position: 0 0, 0 16px; } .rb-mid { gap: 30px; } .rb-note p { font-size: 13px; margin-bottom: 9px; } .rb-plate { padding: 12px 16px 10px; } }
+@media (prefers-reduced-motion: reduce) { .rig.turn-out, .rig.turn-in { animation: none; } }
+
 </style>
 </head>
 <body>
 <div id="app">
   <header class="top">
     <a class="brand" href="https://synthlucida.com/" title="SYNTHLUCIDA"><span class="brand-1">SYNTHLUCIDA</span><span class="brand-2">DJ</span></a>
+    <button type="button" class="info-btn" id="btn-info" aria-pressed="false" title="About" aria-label="About">i</button>
     <div class="top-mid">
       <button type="button" class="rec-btn" id="rec-btn" data-mid="rec" title="Record the mix to a WAV file"><span class="dot" aria-hidden="true"></span><span>REC</span></button>
       <span class="rec-info" id="rec-info" aria-live="polite"></span>
@@ -971,10 +1179,13 @@ body.pwr-test .deck .flag.f-vinyl { background: var(--blue2); box-shadow: 0 0 6p
   </section>
 
   <main class="rig">
+    <!-- propojovací kabely (cinch L / R) mezi decky a mixerem - jen vzhled -->
+    <svg class="rig-cab l" aria-hidden="true" viewBox="0 0 48 112" preserveAspectRatio="none"><defs><linearGradient id="cb-grip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c42"/><stop offset=".45" stop-color="#1c1d21"/><stop offset="1" stop-color="#050506"/></linearGradient></defs><path d="M14 41 C 20 41, 19 95, 24 95 S 28 49, 34 49" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.4" vector-effect="non-scaling-stroke"/><path d="M14 38 C 20 38, 19 92, 24 92 S 28 46, 34 46" fill="none" stroke="#1b1d21" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M14 37.3 C 20 37.3, 19 91.2, 24 91.2 S 28 45.3, 34 45.3" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".7" vector-effect="non-scaling-stroke"/><path d="M14 53 C 20 53, 19 107, 24 107 S 28 61, 34 61" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.4" vector-effect="non-scaling-stroke"/><path d="M14 50 C 20 50, 19 104, 24 104 S 28 58, 34 58" fill="none" stroke="#1b1d21" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M14 49.3 C 20 49.3, 19 103.2, 24 103.2 S 28 57.3, 34 57.3" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".7" vector-effect="non-scaling-stroke"/><rect x="5.4" y="35.7" width="2.0" height="4.6" fill="#d8262f"/><rect x="7.4" y="35.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="12.4" y="36.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/><rect x="5.4" y="47.7" width="2.0" height="4.6" fill="#e8eaee"/><rect x="7.4" y="47.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="12.4" y="48.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/><rect x="40.6" y="43.7" width="2.0" height="4.6" fill="#d8262f"/><rect x="35.6" y="43.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="33.4" y="44.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/><rect x="40.6" y="55.7" width="2.0" height="4.6" fill="#e8eaee"/><rect x="35.6" y="55.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="33.4" y="56.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/></svg>
+    <svg class="rig-cab r" aria-hidden="true" viewBox="0 0 48 112" preserveAspectRatio="none"><path d="M14 41 C 20 41, 19 95, 24 95 S 28 49, 34 49" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.4" vector-effect="non-scaling-stroke"/><path d="M14 38 C 20 38, 19 92, 24 92 S 28 46, 34 46" fill="none" stroke="#1b1d21" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M14 37.3 C 20 37.3, 19 91.2, 24 91.2 S 28 45.3, 34 45.3" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".7" vector-effect="non-scaling-stroke"/><path d="M14 53 C 20 53, 19 107, 24 107 S 28 61, 34 61" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3.4" vector-effect="non-scaling-stroke"/><path d="M14 50 C 20 50, 19 104, 24 104 S 28 58, 34 58" fill="none" stroke="#1b1d21" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M14 49.3 C 20 49.3, 19 103.2, 24 103.2 S 28 57.3, 34 57.3" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".7" vector-effect="non-scaling-stroke"/><rect x="5.4" y="35.7" width="2.0" height="4.6" fill="#d8262f"/><rect x="7.4" y="35.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="12.4" y="36.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/><rect x="5.4" y="47.7" width="2.0" height="4.6" fill="#e8eaee"/><rect x="7.4" y="47.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="12.4" y="48.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/><rect x="40.6" y="43.7" width="2.0" height="4.6" fill="#d8262f"/><rect x="35.6" y="43.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="33.4" y="44.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/><rect x="40.6" y="55.7" width="2.0" height="4.6" fill="#e8eaee"/><rect x="35.6" y="55.3" width="5.0" height="5.4" fill="url(#cb-grip)" rx="1" stroke="#000" stroke-width=".4"/><rect x="33.4" y="56.4" width="2.2" height="3.2" fill="#141518" stroke="#000" stroke-width=".3"/></svg>
     <section class="deck unit" id="deck0" data-deck="0" aria-label="Deck 1"></section>
     <section class="mixer unit" aria-label="Mixer">
       <div class="mx-grid">
-        <div class="mx-ch" data-ch="0"><span class="cn">1</span></div>
+        <div class="mx-ch" data-ch="0"><span class="mx-love" aria-hidden="true">Made with love for electronic music</span><span class="cn">1</span></div>
         <div class="mx-mid">
           <span class="ttl">MASTER</span>
           <div class="kn" data-k="master"></div>
@@ -992,7 +1203,7 @@ body.pwr-test .deck .flag.f-vinyl { background: var(--blue2); box-shadow: 0 0 6p
         <div class="vf ch-f" id="fader0" data-mid="fader0" role="slider" tabindex="0" aria-label="Channel 1 fader"><div class="vf-thumb"></div></div>
         <span></span>
         <div class="vf ch-f" id="fader1" data-mid="fader1" role="slider" tabindex="0" aria-label="Channel 2 fader"><div class="vf-thumb"></div></div>
-        <span></span>
+        <span class="mx-fan" id="mx-fan"></span>
         <div class="vu" id="vu1"><span class="pk"></span></div>
       </div>
       <div class="fx">
@@ -1009,8 +1220,48 @@ body.pwr-test .deck .flag.f-vinyl { background: var(--blue2); box-shadow: 0 0 6p
         <span class="xf-ab">2</span>
         <button type="button" class="sq xf-c" id="xf-sharp" title="Sharp curve (scratch)" aria-label="Sharp curve">⊓</button>
       </div>
+      <div class="mx-jack" aria-hidden="true"><svg viewBox="0 0 150 22" width="216" height="32">
+        <defs>
+          <linearGradient id="jk-met" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a4d54"/><stop offset=".35" stop-color="#d9dde3"/><stop offset=".6" stop-color="#8d929a"/><stop offset="1" stop-color="#3a3c42"/></linearGradient>
+          <linearGradient id="jk-grip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050506"/><stop offset=".4" stop-color="#2c2e33"/><stop offset=".65" stop-color="#16171a"/><stop offset="1" stop-color="#030304"/></linearGradient>
+          <linearGradient id="jk-cab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#26282d"/><stop offset=".55" stop-color="#202226"/><stop offset="1" stop-color="#202226" stop-opacity="0"/></linearGradient>
+          <linearGradient id="jk-hl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path class="jk-shadow" d="M13 19 C 18 21, 32 21.5, 60 20.5 S 120 19, 150 20.5" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="4"/>
+        <path d="M13 13.5 C 13 18.5, 20 19.2, 40 18.6 S 110 16.2, 150 18" fill="none" stroke="url(#jk-cab)" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M13.8 14 C 14 17.6, 20.5 18.1, 40 17.6 S 110 15.2, 150 17" fill="none" stroke="url(#jk-hl)" stroke-width=".8" stroke-linecap="round"/>
+        <ellipse cx="13" cy="1.6" rx="8" ry="2.6" fill="#2a2c31" stroke="#000" stroke-width=".8"/>
+        <rect x="9.6" y="1" width="6.8" height="3.4" rx=".8" fill="url(#jk-met)" stroke="#111" stroke-width=".4"/>
+        <rect x="8.2" y="4.2" width="9.6" height="7.4" rx="1.6" fill="url(#jk-grip)" stroke="#000" stroke-width=".5"/>
+        <path d="M9 6h8M9 7.6h8M9 9.2h8" stroke="rgba(255,255,255,.10)" stroke-width=".5"/>
+        <path d="M9.6 11.4 H16.4 L15 14.6 H11 Z" fill="#141518" stroke="#000" stroke-width=".4"/>
+        <rect x="12.2" y="4.6" width="1.4" height="6.6" rx=".6" fill="#ff8a00" class="jk-dot"/>
+      </svg></div>
     </section>
     <section class="deck unit" id="deck1" data-deck="1" aria-label="Deck 2"></section>
+    <!-- ZADNÍ STRANA PULTU (tlačítko i vlevo nahoře): výrobní štítek a poděkování -->
+    <div class="rig-back" id="rig-back" hidden>
+      <div class="rb-vents" aria-hidden="true"></div>
+      <button type="button" class="sq rb-close" id="rb-close"></button>
+      <div class="rb-mid">
+        <div class="rb-plate">
+          <div class="rp-top"><span class="rp-brand">SYNTHLUCIDA</span><span class="rp-dj">DJ</span></div>
+          <div class="rp-model">MODEL SL-DJ2 · 2-DECK DIGITAL DJ CONSOLE</div>
+          <dl class="rp-spec"><dt>INPUT</dt><dd>YOUR OWN MUSIC FILES</dd><dt>OUTPUT</dt><dd>MASTER L/R · PHONES CUE</dd><dt>ENGINE</dt><dd>WEB AUDIO · 32-BIT FLOAT</dd><dt>SERIAL NO.</dt><dd>SL-2026-0001</dd></dl>
+          <div class="rp-love">MADE WITH LOVE FOR ELECTRONIC MUSIC</div>
+          <div class="rp-bottom"><span class="rp-bar" aria-hidden="true"></span><span class="rp-web">synthlucida.com</span></div>
+          <div class="rp-warn">⚠ CAUTION: MAY CAUSE LATE-NIGHT MIXING</div>
+        </div>
+        <div class="rb-note"><p id="rb-p1"></p><p id="rb-p2"></p><p id="rb-p3"></p><div class="rb-sign">Dave</div></div>
+      </div>
+      <div class="rb-io" aria-hidden="true">
+        <div class="io"><span class="rca r"></span><span class="rca w"></span><i>MASTER OUT</i></div>
+        <div class="io"><span class="rca r"></span><span class="rca w"></span><i>BOOTH OUT</i></div>
+        <div class="io"><span class="jack"></span><i>PHONES</i></div>
+        <div class="io"><span class="usb"></span><i>USB · MIDI</i></div>
+        <div class="io"><span class="iec"></span><i>AC IN</i></div>
+      </div>
+    </div>
   </main>
 
   <section class="lib unit" id="lib" aria-label="Library">
@@ -1036,7 +1287,7 @@ body.pwr-test .deck .flag.f-vinyl { background: var(--blue2); box-shadow: 0 0 6p
     <p class="lead">Mix your own music like on a club setup: two club-style decks, a two-channel mixer, colored waveforms and automatic BPM sync. No installation, no account and no upload – your files never leave your computer.</p>
     <h2>What you get</h2>
     <ul>
-      <li><strong>Two decks</strong> with a jog wheel (nudge or vinyl scratch), tempo fader with ±6 / 10 / 16 % and wide range, pitch bend, CUE and PLAY that behave like on club players.</li>
+      <li><strong>Two decks</strong> with a jog wheel (nudge or vinyl scratch), tempo fader with ±6 / 10 / 16 % and wide range, pitch bend, CUE and PLAY that behave like on club players. The CD / LP switch turns the jog wheel into a DJ turntable with strobe dots and a tonearm.</li>
       <li><strong>Colored 3-band waveforms</strong> – bass and kicks in blue, mids in orange, highs in white – so you see the intro, the kick drum, breaks and drops before they come.</li>
       <li><strong>Automatic BPM and beat grid</strong>, BEAT SYNC, quantize, TAP tempo and manual grid correction.</li>
       <li><strong>8 hot cues</strong> per track, auto loops from 1/16 to 32 beats, loop in/out, reloop and beat jump. Hot cues and the grid are saved for every track.</li>
@@ -1069,7 +1320,7 @@ body.pwr-test .deck .flag.f-vinyl { background: var(--blue2); box-shadow: 0 0 6p
     <p class="lead">Mixujte vlastní hudbu jako na klubovém setupu: dva decky jako v klubu, dvoukanálový mixer, barevné vlny a automatická synchronizace BPM. Bez instalace, bez registrace a bez nahrávání – vaše soubory nikdy neopustí počítač.</p>
     <h2>Co pult umí</h2>
     <ul>
-      <li><strong>Dva decky</strong> s jog kolečkem (dorovnání tempa nebo vinylový scratch), tempo faderem ±6 / 10 / 16 % i širokým rozsahem, pitch bendem, tlačítky CUE a PLAY jako na klubových přehrávačích.</li>
+      <li><strong>Dva decky</strong> s jog kolečkem (dorovnání tempa nebo vinylový scratch), tempo faderem ±6 / 10 / 16 % i širokým rozsahem, pitch bendem, tlačítky CUE a PLAY jako na klubových přehrávačích. Přepínač CD / LP promění jog v DJ gramofon se stroboskopickými tečkami a přenoskou.</li>
       <li><strong>Barevné vlny ve 3 pásmech</strong> – basy a kopáky modře, středy oranžově, výšky bíle – takže vidíte intro, nástup kopáku, breaky i dropy dopředu.</li>
       <li><strong>Automatické BPM a mřížka beatů</strong>, BEAT SYNC, quantize, TAP tempo a ruční doladění mřížky.</li>
       <li><strong>8 hot cue</strong> na skladbu, automatické smyčky od 1/16 do 32 beatů, loop in/out, reloop a beat jump. Hot cue i mřížka se ke každé skladbě uloží.</li>
@@ -1463,6 +1714,11 @@ var LANG = (function () {
 
 var T = {
   pwr_title: ['Power', 'Napájení'],
+  info_t: ['About SYNTHLUCIDA DJ (turn the console around)', 'O SYNTHLUCIDA DJ (otočit pult)'],
+  back_close: ['↺ FRONT', '↺ ZPĚT NA PULT'],
+  back_p1: ['Thank you very much for visiting and using SYNTHLUCIDA DJ. It is completely free, without ads, and I run it as a hobby project out of love for electronic music.', 'Moc děkuji za návštěvu a používání SYNTHLUCIDA DJ. Je naprosto zdarma, bez reklam a provozuji ho jako hobby projekt z lásky k elektronické hudbě.'],
+  back_p2: ['If you like the console, you can send a voluntary contribution with the ☕ DONATE button at the top.', 'Pokud se Vám pult líbí, můžete zaslat dobrovolný příspěvek tlačítkem ☕ DONATE nahoře v liště.'],
+  back_p3: ['Thank you for your time and have a great mix.', 'Děkuji za váš čas a přeji příjemné mixování.'],
   pwr_hint: ['The console is off - flip the power switch next to GAIN 2.', 'Konzole je vypnutá - zapněte vypínač vedle GAINu 2.'],
   lib_big: ['BIGGER LIST', 'VĚTŠÍ SEZNAM'],
   lib_small: ['SMALLER LIST', 'MENŠÍ SEZNAM'],
@@ -1569,10 +1825,10 @@ function tr(k, vars) { return t(k, vars); } // pro funkce, kde je 't' proměnná
 var PREF_KEY = 'synthlucida_dj_prefs';
 var P = Object.assign({
   zoom: 8, xfCurve: 'smooth', range: [10, 10], q: [true, true], vinyl: [false, false], timeMode: ['rem', 'rem'],
-  autoBeats: [4, 4], fxType: 'echo', fxBeat: 3, fxCh: 'm', fxLvl: 0.5, master: 0.8, hpMix: 0.25, hpLvl: 0.8,
+  autoBeats: [4, 4], tt: [false, false], fxType: 'echo', fxBeat: 3, fxCh: 'm', fxLvl: 0.5, master: 0.8, hpMix: 0.25, hpLvl: 0.8,
   hpDev: '', outDev: '', split: false, defRange: 10, midiOn: false, libSrc: 'f:all'
 }, jsonGet(PREF_KEY, {}));
-var DEF2 = { range: 10, q: true, vinyl: false, timeMode: 'rem', autoBeats: 4 };
+var DEF2 = { range: 10, q: true, vinyl: false, timeMode: 'rem', autoBeats: 4, tt: false };
 Object.keys(DEF2).forEach(function (k) { if (!Array.isArray(P[k]) || P[k].length !== 2) P[k] = [DEF2[k], DEF2[k]]; });
 ['zoom', 'fxBeat', 'fxLvl', 'master', 'hpMix', 'hpLvl', 'defRange'].forEach(function (k) { if (typeof P[k] !== 'number' || !isFinite(P[k])) P[k] = { zoom: 8, fxBeat: 3, fxLvl: 0.5, master: 0.8, hpMix: 0.25, hpLvl: 0.8, defRange: 10 }[k]; });
 P.fxLvl = clamp(P.fxLvl, 0, 1); P.master = clamp(P.master, 0, 1); P.hpMix = clamp(P.hpMix, 0, 1); P.hpLvl = clamp(P.hpLvl, 0, 1);
@@ -2096,6 +2352,7 @@ function pwrSet(on) {
     decks.forEach(function (d) { if (d.pl) pause(d); clearHolds(d); d.bendBtn = 0; d.bendJog = 0; if (d.node) setBend(d); });
   }
   decks.forEach(function (d) { d.dirty = true; if (d.el && d.el.root) updateDeckButtons(d); });
+  if (MXFAN.el.root) fanSet(MXFAN, on);
   clearInterval(PWR.iv); PWR.iv = setInterval(kick, 40);
   PWR.tm.push(setTimeout(function () { clearInterval(PWR.iv); PWR.iv = 0; }, on ? 3200 : 1600));
   kick();
@@ -2108,7 +2365,7 @@ function newDeck(i) {
     pos: 0, pl: false, r: 0, ct: 0, wantPlay: false,
     tempo: 0, rate: 1, range: RANGES.indexOf(P.range[i]) >= 0 ? P.range[i] : 10, sync: false,
     loop: { on: false, s: 0, e: 0, inSet: false }, autoBeats: LOOP_SIZES.indexOf(P.autoBeats[i]) >= 0 ? P.autoBeats[i] : 4,
-    q: !!P.q[i], vinyl: !!P.vinyl[i], bendBtn: 0, bendJog: 0,
+    q: !!P.q[i], vinyl: !!P.vinyl[i], tt: !!P.tt[i], bendBtn: 0, bendJog: 0,
     cueHeld: false, cuePreview: false, playDuringCue: false, padHeld: -1, padPreview: false,
     loadToken: 0, busy: false, taps: [], el: {}, dirty: true, scratching: false
   };
@@ -2571,6 +2828,7 @@ function makeFader(el, o) {
   function draw() {
     if (horiz) thumb.style.left = 'calc(12px + ' + v + ' * (100% - 24px))';
     else thumb.style.top = 'calc(13px + ' + (1 - v) + ' * (100% - 26px))';
+    el.style.setProperty('--f0', Math.min(1 - v, 0.5).toFixed(4)); el.style.setProperty('--fh', Math.abs(v - 0.5).toFixed(4));
     el.setAttribute('aria-valuenow', String(Math.round(v * 100)));
   }
   function set(nv, silent) { v = clamp(nv, 0, 1); if (o.snap != null && Math.abs(v - o.snap) < 0.012) v = o.snap; draw(); if (!silent && o.onChange) o.onChange(v); }
@@ -2602,7 +2860,12 @@ function btn(el, id, label, press, release) {
   if (!el) return;
   el.setAttribute('data-mid', id);
   var blocked = function () { if (PWR.on || id === 'power' || id === 'libbig') return false; pwrHint(); return true; };
-  var down = false;
+  var down = false, hitT = 0, hitTm = 0;
+  var hitOn = function () { clearTimeout(hitTm); hitT = performance.now(); el.classList.add('hit'); hitTm = setTimeout(function () { if (!down) el.classList.remove('hit'); }, 200); };
+  var hitOff = function () { clearTimeout(hitTm); hitTm = setTimeout(function () { el.classList.remove('hit'); }, Math.max(0, 200 - (performance.now() - hitT))); };
+  var press0 = press, release0 = release;
+  press = function (e) { hitOn(); press0(e); };
+  release = function () { hitOff(); if (release0) release0(); };
   el.addEventListener('pointerdown', function (e) {
     if (document.body.classList.contains('learn')) return;
     if (e.button === 2 || blocked()) return;
@@ -2641,10 +2904,12 @@ function fanSet(d, on) {
   var f = d.fan || (d.fan = { a: 0, v: 0, t: 0 }); f.t = on ? 1 : 0;
   if (!fanRaf) { fanLast = performance.now(); fanRaf = requestAnimationFrame(fanTick); }
 }
+var MXFAN = { el: {} }; // větráček v mixeru vedle faderu 2 (točí se podle vypínače jako ty na deckách)
 function fanTick(now) {
   var dt = Math.min(0.05, Math.max(0, (now - fanLast) / 1000)), alive = false; fanLast = now;
-  for (var k = 0; k < decks.length; k++) {
-    var d = decks[k], f = d.fan, E = d.el; if (!f || !E || !E.root) continue;
+  var list = decks.concat([MXFAN]);
+  for (var k = 0; k < list.length; k++) {
+    var d = list[k], f = d.fan, E = d.el; if (!f || !E || !E.root) continue;
     if (!E.fanBl) { E.fanBl = E.root.querySelector('.fan-blades'); E.fanBlur = E.root.querySelector('.fan-blur'); E.fanGrp = E.root.querySelector('.fan-bl'); }
     if (!E.fanBl) continue;
     var tau = f.t > f.v ? 0.9 : 1.7;
@@ -2658,14 +2923,72 @@ function fanTick(now) {
   }
   fanRaf = alive ? requestAnimationFrame(fanTick) : 0;
 }
+// ---- GRAMOFON: přepínač CD / LP vymění jog za malý DJ gramofon (deska, talíř se stroboskopem, přenoska). Ovládání je úplně stejné. ----
+var TT_SW_HTML = '<button type="button" class="tt-sw" aria-pressed="false" title="CD / LP" aria-label="CD / LP"><span class="tw-l"><i class="tw-cd">CD</i><i class="tw-lp">LP</i></span><span class="tw-tr"><span class="tw-k"></span></span></button>';
+var TT_LABEL_HTML = '<div class="tt-lbl" aria-hidden="true"><span class="tl1">SYNTHLUCIDA</span><span class="tl2">33⅓</span></div>';
+function TT_ARM_HTML(i) {
+  // DJ přenoska: esovité raménko s protizávažím, headshell s prstovým držátkem, základna s otočným kloubem,
+  // knoflík anti-skatingu, stojánek raménka; vlevo dole stroboskopická dioda osvětlující tečky na talíři
+  return '<svg class="tt-arm" viewBox="0 0 100 100" aria-hidden="true"><defs>' +
+    '<linearGradient id="tat' + i + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".5" stop-color="#aab0b8"/><stop offset="1" stop-color="#e6e9ed"/></linearGradient>' +
+    '<radialGradient id="tab' + i + '" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#55585f"/><stop offset="1" stop-color="#111214"/></radialGradient>' +
+    '<radialGradient id="tac' + i + '" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".6" stop-color="#8e939b"/><stop offset="1" stop-color="#3a3c42"/></radialGradient>' +
+    '<radialGradient id="tal' + i + '" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd2c4"/><stop offset=".35" stop-color="#ff3b2b"/><stop offset="1" stop-color="#7a0b08"/></radialGradient></defs>' +
+    // stroboskopická dioda
+    '<circle cx="6.5" cy="93" r="3.6" fill="#0c0d0f" stroke="#2c2e33" stroke-width=".7"/><circle class="tt-led" cx="6.5" cy="93" r="2" fill="url(#tal' + i + ')"/>' +
+    // základna, anti-skating, zvedák (zmenšené kolem kloubu), stojánek raménka
+    '<g transform="translate(92 17) scale(.8) translate(-95 -22)">' + '<circle cx="95" cy="22" r="7.6" fill="#0b0c0e" stroke="#2a2c31" stroke-width=".6"/><circle cx="95" cy="22" r="6" fill="url(#tab' + i + ')" stroke="#000" stroke-width=".5"/>' +
+    '<circle cx="95" cy="22" r="4.6" fill="none" stroke="rgba(255,255,255,.14)" stroke-width=".4" stroke-dasharray=".6 .6"/>' +
+    '<circle cx="86.5" cy="12" r="2.5" fill="url(#tac' + i + ')" stroke="#111" stroke-width=".4"/><path d="M86.5 9.9v1.4" stroke="#111" stroke-width=".5"/>' +
+    '<rect x="99.4" y="29" width="2.2" height="6.5" rx="1" fill="#1a1b1f" stroke="#000" stroke-width=".4"/><rect x="98.8" y="28" width="3.4" height="1.8" rx=".8" fill="url(#tac' + i + ')"/>' +
+    '</g>' +
+    '<circle cx="95.6" cy="51" r="1.8" fill="url(#tab' + i + ')" stroke="#000" stroke-width=".4"/><path d="M92.4 50.4 q1.6 -1.6 3.2 0" fill="none" stroke="#9aa0a8" stroke-width=".5"/>' +
+    '<g class="tt-arm-g" transform="translate(92 17) rotate(0) scale(.8)">' +
+      // stín raménka na talíři
+      '<g transform="translate(1.6 2.2)" opacity=".4"><path d="M0 0 C0 10 -3.5 15 -3.5 23 C-3.5 32 1.5 36 1.5 46" fill="none" stroke="#000" stroke-width="2.4"/><path d="M-1.3 47.5 L4.3 47.5 L3 56 L-3 56 Z" fill="#000" transform="rotate(20.7 1.5 46)"/></g>' +
+      // protizávaží
+      '<rect x="-3.7" y="-17.5" width="7.4" height="10" rx="1.6" fill="#1b1c20" stroke="#000" stroke-width=".4"/><path d="M-3.7 -15 H3.7 M-3.7 -13 H3.7 M-3.7 -11 H3.7" stroke="rgba(255,255,255,.13)" stroke-width=".35"/>' +
+      '<rect x="-3.7" y="-9.4" width="7.4" height="1.6" fill="url(#tac' + i + ')"/><rect x="-1" y="-7.6" width="2" height="7" fill="url(#tat' + i + ')"/>' +
+      // esovité raménko
+      '<path d="M0 0 C0 10 -3.5 15 -3.5 23 C-3.5 32 1.5 36 1.5 46" fill="none" stroke="#3a3d43" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path d="M0 0 C0 10 -3.5 15 -3.5 23 C-3.5 32 1.5 36 1.5 46" fill="none" stroke="url(#tat' + i + ')" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M-.4 1 C-.4 10 -3.9 15 -3.9 23 C-3.9 32 1.1 36 1.1 45" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".4"/>' +
+      // headshell s DJ přenoskou a prstovým držátkem
+      '<g transform="rotate(20.7 1.5 46)">' +
+        '<rect x="-.1" y="44.8" width="3.2" height="2.8" rx=".5" fill="#111214" stroke="#000" stroke-width=".3"/>' +
+        '<path d="M-1.4 47.6 H4.4 L3.7 52 H-.7 Z" fill="#d9dde2" stroke="#2a2c31" stroke-width=".3"/>' +
+        '<path d="M4.1 48.2 C 7 47.8, 8.8 46.6, 9.6 45.2" fill="none" stroke="#cfd3d9" stroke-width=".9" stroke-linecap="round"/>' +
+        '<rect x="-1" y="51.4" width="5" height="5.2" rx=".8" fill="#111214" stroke="#000" stroke-width=".3"/><rect x="-.4" y="52.2" width="3.8" height="1.4" fill="#d8262f"/>' +
+        '<rect x="1.1" y="56.3" width=".8" height="1" fill="#e8eaee"/>' +
+      '</g>' +
+      // otočný kloub
+      '<circle r="3.7" fill="url(#tac' + i + ')" stroke="#222" stroke-width=".4"/><circle r="1.3" fill="#2a2c31"/>' +
+    '</g></svg>';
+}
+// poloha přenosky: mimo desku na odpočívadle (bez skladby), jinak od kraje desky k etiketě podle toho, kolik skladby uběhlo
+var TT_REST = 0, TT_OUT = 14.4, TT_IN = 41.9;
+function ttArm(d) {
+  var E = d.el; if (!d.tt || !E.arm) return;
+  var a = TT_REST;
+  if (d.track && d.track.duration > 0) a = TT_OUT + (TT_IN - TT_OUT) * clamp(posSec(d) / d.track.duration, 0, 1);
+  var s = 'translate(92 17) rotate(' + a.toFixed(2) + ') scale(.8)';
+  if (E.armS !== s) { E.armS = s; E.arm.setAttribute('transform', s); }
+}
+function applyTt(d) {
+  var E = d.el; if (!E.root) return;
+  E.root.classList.toggle('tt', d.tt);
+  E['tt-sw'].classList.toggle('on', d.tt); E['tt-sw'].setAttribute('aria-pressed', d.tt ? 'true' : 'false');
+  E.armS = ''; ttArm(d);
+  d.dirty = true; kick();
+}
 function deckHTML(i) {
   var n = i + 1, pads = '';
   for (var p = 0; p < 8; p++) pads += '<button type="button" class="pad" data-p="' + p + '" style="--pc:' + HOT_COLORS[p] + '">' + 'ABCDEFGH'[p] + '<span class="pt"></span></button>';
   return '' +
     '<div class="d-brand" aria-hidden="true">SYNTHLUCIDA.COM</div>' +
     '<div class="d-head"><span class="d-num">' + n + '</span><div class="d-title"><div class="d-name"></div><div class="d-sub"></div></div><button type="button" class="d-eject" title="Eject" aria-label="Eject">⏏</button></div>' +
-    '<div class="lcd"><div class="lcd-time" title="REMAIN / ELAPSED"><span class="t-lbl"></span><span class="t-val">--:--.-</span></div>' +
-    '<div class="lcd-bpm"><span class="b-val">---.--</span><span class="b-lbl">BPM</span></div>' +
+    '<div class="lcd"><div class="lcd-time" title="REMAIN / ELAPSED"><span class="t-lbl"></span><span class="t-val" data-g="88:88.8">--:--.-</span></div>' +
+    '<div class="lcd-bpm"><span class="b-val" data-g="888.88">---.--</span><span class="b-lbl">BPM</span></div>' +
     '<div class="lcd-row2"><span class="flag f-master">MASTER</span><span class="flag f-sync">SYNC</span><span class="flag f-q">Q</span><span class="flag f-loop">LOOP</span><span class="flag f-vinyl">VINYL</span><span class="tempo-read"></span></div></div>' +
     '<canvas class="ov" aria-label="Track overview"></canvas>' +
     '<div class="d-body">' +
@@ -2677,7 +3000,7 @@ function deckHTML(i) {
         '<div class="row2"><button type="button" class="sq b-jb" aria-label="Beat jump back">◀◀ JUMP</button><button type="button" class="sq b-jf" aria-label="Beat jump forward">JUMP ▶▶</button></div>' +
         '<div class="tp"><button type="button" class="rbtn b-cue">CUE</button><button type="button" class="rbtn b-play" aria-label="Play / Pause">' + PLAY_SVG + '</button></div>' +
       '</div>' +
-      '<div class="d-center">' + FAN_HTML(i) + '<div class="jog" aria-label="Jog wheel"><div class="jog-ring"></div><div class="jog-led"></div><div class="jog-plat"><div class="jog-rot"><div class="jog-mark"></div></div></div><div class="jog-center"><span class="jc-big">--:--</span><span class="jc-small">NUDGE</span></div></div></div>' +
+      '<div class="d-center">' + FAN_HTML(i) + TT_SW_HTML + '<div class="jog" aria-label="Jog wheel"><div class="jog-ring"></div><div class="jog-led"></div><div class="jog-plat"><div class="jog-rot"><div class="jog-mark"></div>' + TT_LABEL_HTML + '</div></div><div class="jog-center"><span class="jc-big">--:--</span><span class="jc-small">NUDGE</span></div>' + TT_ARM_HTML(i) + '</div></div>' +
       '<div class="d-right">' +
         '<button type="button" class="sq led-o b-master">MASTER</button>' +
         '<button type="button" class="sq led-b b-sync">BEAT SYNC</button>' +
@@ -2686,10 +3009,10 @@ function deckHTML(i) {
         '<div class="bend"><button type="button" class="sq b-bm" aria-label="Pitch bend down">−</button><button type="button" class="sq b-bp" aria-label="Pitch bend up">+</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="pads">' + pads + '</div>' +
+    '<div class="d-bottom"><div class="pads">' + pads + '</div>' +
     '<div class="d-tools"><button type="button" class="sq led-o b-q">QUANTIZE</button><button type="button" class="sq led-b b-vinyl">VINYL</button><span class="sep"></span>' +
       '<button type="button" class="sq b-tap">TAP</button><button type="button" class="sq b-half">BPM ÷2</button><button type="button" class="sq b-dbl">BPM ×2</button>' +
-      '<button type="button" class="sq b-gl" title="Grid ◀">◀</button><button type="button" class="sq b-set1" title="Beat 1 here">GRID 1.</button><button type="button" class="sq b-gr" title="Grid ▶">▶</button></div>' +
+      '<button type="button" class="sq b-gl" title="Grid ◀">◀</button><button type="button" class="sq b-set1" title="Beat 1 here">GRID 1.</button><button type="button" class="sq b-gr" title="Grid ▶">▶</button></div></div>' +
     '<div class="cd-slot" aria-hidden="true"><div class="cd"></div></div>' +
     '<div class="d-drop"></div><div class="d-busy"><div class="spin"></div><span class="busy-t"></span></div>';
 }
@@ -2699,7 +3022,7 @@ function buildDeckUi(d) {
   root.innerHTML = deckHTML(i);
   var E = d.el; E.root = root;
   ['d-name', 'd-sub', 'lcd', 't-lbl', 't-val', 'b-val', 'tempo-read', 'f-master', 'f-sync', 'f-q', 'f-loop', 'f-vinyl', 'ov', 'jog', 'jog-rot', 'jc-big', 'jc-small',
-    'b-cue', 'b-play', 'b-master', 'b-sync', 'b-range', 'b-treset', 'b-q', 'b-vinyl', 'asz', 'b-auto', 'b-reloop', 'b-lin', 'b-lout', 'ts-a', 'ts-b', 'busy-t', 'd-drop']
+    'tt-sw', 'b-cue', 'b-play', 'b-master', 'b-sync', 'b-range', 'b-treset', 'b-q', 'b-vinyl', 'asz', 'b-auto', 'b-reloop', 'b-lin', 'b-lout', 'ts-a', 'ts-b', 'busy-t', 'd-drop']
     .forEach(function (c) { E[c] = root.querySelector('.' + c); });
   E.pads = $$('.pad', root);
   E.wave = $('.wv[data-deck="' + i + '"] canvas'); E.wvInfo = $('.wv[data-deck="' + i + '"] .wv-info');
@@ -2745,6 +3068,9 @@ function buildDeckUi(d) {
   reg('tempo' + i, { kind: 'abs', label: 'TEMPO ' + n, set: function (x) { setTempo(d, (x * 2 - 1) * d.range, true); } });
   E.tempoF = tf;
 
+  E.arm = root.querySelector('.tt-arm-g');
+  btn(E['tt-sw'], 'ttsw' + i, 'CD / LP ' + n, function () { d.tt = !d.tt; P.tt[i] = d.tt; savePrefs(); applyTt(d); });
+  applyTt(d);
   setupJog(d);
   setupWaveDrag(d);
   setupOverview(d);
@@ -2954,6 +3280,7 @@ function updateFxUi() {
   $('#fx-beat').textContent = FX_LABELS[clamp(P.fxBeat, 0, FX_LABELS.length - 1)];
   $('#fx-on').classList.toggle('on', !!MX.fxOn);
   $('#xf-smooth').classList.toggle('on', P.xfCurve !== 'sharp'); $('#xf-sharp').classList.toggle('on', P.xfCurve === 'sharp');
+  $('#xf-smooth').setAttribute('aria-pressed', P.xfCurve !== 'sharp' ? 'true' : 'false'); $('#xf-sharp').setAttribute('aria-pressed', P.xfCurve === 'sharp' ? 'true' : 'false');
 }
 function applyColor(i, v) {
   if (!A) return;
@@ -3101,10 +3428,11 @@ function drawWave(d) {
 }
 
 var lastTxt = {};
-function setTxt(el, key, s) { if (lastTxt[key] !== s) { lastTxt[key] = s; el.textContent = s; } }
+function setTxt(el, key, s) { if (lastTxt[key] !== s) { lastTxt[key] = s; el.textContent = s; if (el.hasAttribute('data-g')) el.setAttribute('data-g', s.replace(/[0-9-]/g, '8')); } }
 function updateDeckText(d) {
   var E = d.el; if (!E.root) return;
   var i = d.i;
+  ttArm(d);
   if (PWR.test) { // test displeje po zapnutí: všechny segmenty
     setTxt(E['t-val'], 't' + i, '88:88.8'); setTxt(E['b-val'], 'b' + i, '888.88'); setTxt(E['jc-big'], 'j' + i, '88:88'); setTxt(E['tempo-read'], 'tr' + i, '+88.88%  ±88');
     return;
@@ -3536,7 +3864,7 @@ function helpHtml() {
     '<p><b>Konzole je po otevření vypnutá.</b> Zapněte ji kolébkovým vypínačem vpravo od GAINu 2 (nahoře v mixeru) - rozsvítí se displeje a podsvícení a rozjedou se větráky. Vypnutím konzole se hudba zastaví.</p>' +
     '<h3>NAČTENÍ SKLADBY</h3><ul><li>V knihovně dole klikněte na ▶ 1 / ▶ 2, dvojklikem načtete do volného decku, nebo řádek přetáhněte na deck.</li><li>Soubory z disku: ＋ SOUBORY Z DISKU nebo je přetáhněte rovnou na deck.</li><li>Při prvním načtení se spočítá barevná vlna, BPM a mřížka beatů (pak se pamatuje).</li></ul>' +
     '<h3>DECK</h3><ul><li><b>PLAY</b> spustí / pozastaví. <b>CUE</b>: když hraje, vrátí na bod CUE a zastaví; když stojí, nastaví CUE na aktuální místo; podržením na bodě CUE se přehrává, puštěním se vrátí.</li>' +
-    '<li><b>Jog</b>: když hraje, otáčením dorovnáte tempo (zrychlit / zpomalit); se zapnutým <b>VINYL</b> se dotykem horní plochy dělá scratch. Když stojí, jogem jemně posouváte. Funguje i kolečko myši na jogu.</li>' +
+    '<li><b>Jog</b>: když hraje, otáčením dorovnáte tempo (zrychlit / zpomalit); se zapnutým <b>VINYL</b> se dotykem horní plochy dělá scratch. Když stojí, jogem jemně posouváte. Funguje i kolečko myši na jogu. Přepínač <b>CD / LP</b> vpravo nahoře u jogu ho vymění za gramofon – ovládá se úplně stejně.</li>' +
     '<li><b>Tempo fader</b>: nahoru pomaleji, dolů rychleji; RANGE přepíná ±6 / 10 / 16 % / WIDE, 0% vrací tempo. Dvojklik na fader = 0. Tlačítka − / + = krátké zpomalení / zrychlení.</li>' +
     '<li><b>BEAT SYNC</b> srovná tempo i doby s druhým deckem (MASTER). QUANTIZE drží cue, hot cue a smyčky v rytmu.</li>' +
     '<li><b>HOT CUE A–H</b>: klik na prázdný = uložit, klik na uložený = skok. Smazání: pravé tlačítko nebo Shift + klik.</li>' +
@@ -3559,7 +3887,7 @@ function helpHtml() {
     '<p><b>The console starts switched off.</b> Turn it on with the rocker switch right of GAIN 2 (top of the mixer) - the displays and backlights light up and the fans start spinning. Switching it off stops the music.</p>' +
     '<h3>LOADING A TRACK</h3><ul><li>In the library click ▶ 1 / ▶ 2, double-click to load into a free deck, or drag a row onto a deck.</li><li>Files from disk: ＋ FILES FROM DISK, or drag them straight onto a deck.</li><li>On the first load the colored waveform, BPM and beat grid are calculated (then remembered).</li></ul>' +
     '<h3>DECK</h3><ul><li><b>PLAY</b> starts / pauses. <b>CUE</b>: while playing it returns to the cue point and stops; while paused it sets the cue at the current position; hold it on the cue point to preview, release to return.</li>' +
-    '<li><b>Jog</b>: while playing, turn it to nudge the tempo; with <b>VINYL</b> on, touching the top of the platter scratches. While paused it moves the position. The mouse wheel works on the jog too.</li>' +
+    '<li><b>Jog</b>: while playing, turn it to nudge the tempo; with <b>VINYL</b> on, touching the top of the platter scratches. While paused it moves the position. The mouse wheel works on the jog too. The <b>CD / LP</b> switch at the top right of the jog turns it into a turntable – it works exactly the same.</li>' +
     '<li><b>Tempo fader</b>: up = slower, down = faster; RANGE switches ±6 / 10 / 16 % / WIDE, 0% resets. Double-click the fader = 0. − / + = short pitch bend.</li>' +
     '<li><b>BEAT SYNC</b> matches tempo and beats to the other deck (MASTER). QUANTIZE keeps cues, hot cues and loops on the beat.</li>' +
     '<li><b>HOT CUES A–H</b>: click an empty pad to save, a saved one to jump. Delete: right-click or Shift + click.</li>' +
@@ -3921,6 +4249,7 @@ function kbAction(e, r) {
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     if (MIDI.learn) { setLearn(false); e.preventDefault(); return; }
+    if (backOn && !anyModal()) { setBack(false); e.preventDefault(); return; }
     if (libBig && !anyModal()) { setLibBig(false); e.preventDefault(); return; }
     var m = $$('.modal').filter(function (x) { return !x.hidden; })[0]; if (m) { closeModal(m); e.preventDefault(); }
     return; // Escape DJ nikdy nezavírá (ochrana rozehraného mixu)
@@ -3981,6 +4310,31 @@ function renderKeys() {
 function openKeys() { $('#m-keys-t').textContent = '⌨ ' + t('kb_title'); renderKeys(); openModal('m-keys'); }
 
 // ======================= JAZYK =======================
+// ======================= ZADNÍ STRANA PULTU (tlačítko i) =======================
+var backOn = false, flipTm = 0;
+function renderBack() {
+  var bi = $('#btn-info'); if (bi) { bi.title = t('info_t'); bi.setAttribute('aria-label', t('info_t')); }
+  var c = $('#rb-close'); if (c) c.textContent = t('back_close');
+  ['1', '2', '3'].forEach(function (k) { var p = $('#rb-p' + k); if (p) p.textContent = t('back_p' + k); });
+}
+function setBack(on) {
+  on = !!on; if (on === backOn) return;
+  backOn = on;
+  var rig = $('.rig'), bk = $('#rig-back'), bi = $('#btn-info');
+  if (bi) { bi.classList.toggle('on', on); bi.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  if (on && libBig) setLibBig(false);
+  clearTimeout(flipTm);
+  var swap = function () {
+    rig.classList.toggle('show-back', backOn); bk.hidden = !backOn;
+    rig.classList.remove('turn-out'); void rig.offsetWidth; rig.classList.add('turn-in');
+    flipTm = setTimeout(function () { rig.classList.remove('turn-in'); }, 300);
+    if (backOn) { var c = $('#rb-close'); if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} } }
+    decks.forEach(function (d) { d.dirty = true; }); kick();
+  };
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { rig.classList.remove('turn-in', 'turn-out'); swap(); rig.classList.remove('turn-in'); return; }
+  rig.classList.remove('turn-in'); rig.classList.add('turn-out');
+  flipTm = setTimeout(swap, 240);
+}
 function applyLang() {
   document.documentElement.lang = LANG === 'cz' ? 'cs' : 'en';
   $('#btn-lang').textContent = LANG === 'cz' ? 'EN' : 'CZ';
@@ -3991,7 +4345,7 @@ function applyLang() {
   $('#small-note').textContent = t('small_note');
   var pwb = $('#pwr'); if (pwb) { pwb.title = t('pwr_title'); pwb.setAttribute('aria-label', t('pwr_title')); }
   var al = $('.about-lnk'); if (al) { al.href = 'https://synthlucida.com/' + (LANG === 'cz' ? 'dj-landing-cz.html' : 'dj-landing.html'); al.textContent = LANG === 'cz' ? 'O appce' : 'About the app'; }
-  updLibBig(); updLibPop();
+  updLibBig(); updLibPop(); renderBack();
   if (typeof fsUpdate === 'function' && $('#btn-fs')) { var fb = $('#btn-fs'), fl = t(fsEl() ? 'fs_off' : 'fs_on'); fb.title = fl; fb.setAttribute('aria-label', fl); }
   decks.forEach(function (d) { if (d.el['d-drop']) d.el['d-drop'].textContent = t('drop_here'); updateDeckButtons(d); });
   $('#help-body').innerHTML = helpHtml();
@@ -4063,6 +4417,7 @@ window.addEventListener('beforeunload', function (e) { if (!EMB && busy()) { e.p
 function init() {
   decks.forEach(buildDeckUi);
   buildMixerUi();
+  var mxf = $('#mx-fan'); if (mxf) { mxf.innerHTML = FAN_HTML(2); MXFAN.el.root = mxf; }
   setupLib();
   // COMP do mixeru (pod MASTER)
   var mm = $('.mx-mid');
@@ -4072,6 +4427,8 @@ function init() {
   btn($('#comp-on'), 'compon', 'COMP ON/OFF', function () { P.comp.on = !P.comp.on; savePrefs(); applyComp(); updateCompUi(); });
   $('#comp-set').addEventListener('click', openComp);
   updateCompUi();
+  $('#btn-info').addEventListener('click', function () { setBack(!backOn); });
+  $('#rb-close').addEventListener('click', function () { setBack(false); $('#btn-info').focus({ preventScroll: true }); });
   $('#btn-help').addEventListener('click', function () { $('#help-body').innerHTML = helpHtml(); openModal('m-help'); });
   $('#btn-set').addEventListener('click', function () { openSettings(); });
   $('#btn-midi').addEventListener('click', function () { renderMidi(); openModal('m-midi'); });
