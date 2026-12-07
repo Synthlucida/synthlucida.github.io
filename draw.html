@@ -4485,7 +4485,7 @@
       }
       if (!near) alpha[i] = 0;
     }
-    if (found < 40) return null;
+    if (found < 40) { wc.width = wc.height = 0; return null; }
     // Crop to the drawing with a small margin, keep its proportions.
     const m = Math.round(Math.max(maxX - minX, maxY - minY) * 0.05) + 2;
     const cx = Math.max(0, minX - m), cy = Math.max(0, minY - m);
@@ -4512,6 +4512,8 @@
     sctx.imageSmoothingQuality = 'high';
     const f = SCAN_OUT / Math.max(cw, ch), dw = cw * f, dh = ch * f;
     sctx.drawImage(lc, (SCAN_OUT - dw) / 2, (SCAN_OUT - dh) / 2, dw, dh);
+    // free the big work canvases right away (iPhone Safari has a strict total canvas memory limit)
+    wc.width = wc.height = 0; lc.width = lc.height = 0;
     return sq;
   }
 
@@ -4524,7 +4526,7 @@
     }
     if (!(file.size > 0)) { showToast('THIS FILE IS EMPTY'); return; }
     if (file.size > SCAN_MAX_BYTES) { showToast('IMAGE IS TOO LARGE (MAX 30 MB)'); return; }
-    scanBusy = true; btnScan.disabled = true;
+    scanBusy = true; btnScan.disabled = true; btnScan.dataset.busy = '1';
     showToast('⏳ READING YOUR DRAWING…');
     let loaded = null;
     try {
@@ -4546,7 +4548,7 @@
       showToast('THIS IMAGE CAN\'T BE OPENED');
     } finally {
       if (loaded) URL.revokeObjectURL(loaded.url);
-      scanBusy = false; btnScan.disabled = false;
+      scanBusy = false; delete btnScan.dataset.busy; btnScan.disabled = isAnimating;
     }
   }
   // The NEW tag disappears by itself two months after launch (7 Feb 2027).
@@ -5745,6 +5747,8 @@
     document.getElementById('btn-live').disabled = !(hasArt && livingParts.length > 0) || isAnimating || addPartMode;
     btnFill.disabled = isAnimating || isLive;
     document.getElementById('btn-text-mode').disabled = isAnimating || isLive;
+    const scanBtn = document.getElementById('btn-scan-import');
+    if (scanBtn && !scanBtn.dataset.busy) scanBtn.disabled = isAnimating;
     document.getElementById('btn-emoji-toggle').disabled = isAnimating || isLive;
     document.getElementById('btn-text-animate').disabled = isAnimating || isLive;
   }
