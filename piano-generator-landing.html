@@ -133,6 +133,14 @@ footer a{color:var(--mut)}footer nav{margin:0;gap:14px;flex-wrap:wrap}
 .pl-t{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
 .pl-eq{display:none;gap:2px;align-items:flex-end;height:14px;margin-right:8px}.pl-eq i{width:3px;background:var(--tea);border-radius:2px;height:4px}
 .pl.is-playing .pl-row.on .pl-eq{display:inline-flex}.pl.is-playing .pl-row.on .pl-eq i{animation:plEq 0.9s ease-in-out infinite}
+.pl-list li.pl-feat{margin:0 0 4px;padding:6px;border-radius:16px;background:linear-gradient(135deg,rgba(76,139,245,.16),rgba(155,107,255,.14));border:1px solid rgba(155,107,255,.35)}
+.pl-feat .pl-row:hover,.pl-feat .pl-row.on{background:rgba(20,26,46,.55)}
+.pl-feat .pl-tags span.pl-badge{border-color:transparent;background:linear-gradient(135deg,var(--acc),var(--vio));color:#fff;font-weight:600}
+.pl-feat-note{margin:2px 14px 8px 60px;font-size:14px;line-height:1.5;color:#c9d0e2}
+.pl-feat-note a{color:var(--tea);text-decoration:underline;text-underline-offset:2px}
+.pl-sep{display:flex;align-items:center;gap:12px;margin:14px 8px 6px;color:var(--mut);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
+.pl-sep::before,.pl-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:640px){.pl-feat-note{margin-left:14px}}
 .pl-eq i:nth-child(2){animation-delay:.2s!important}.pl-eq i:nth-child(3){animation-delay:.4s!important}
 @keyframes plEq{0%,100%{height:3px}50%{height:14px}}
 @media (prefers-reduced-motion:reduce){.pl.is-playing .pl-row.on .pl-eq i{animation:none;height:10px}}
@@ -162,7 +170,7 @@ footer a{color:var(--mut)}footer nav{margin:0;gap:14px;flex-wrap:wrap}
 
 <section id="listen"><div class="wrap">
 <h2>Hear what it makes</h2>
-<p class="sub">Six demo tracks made with Piano Generator. Press play – nothing is downloaded until you do.</p>
+<p class="sub">One finished track and six raw demos made with Piano Generator. Press play – nothing is downloaded until you do.</p>
 <div class="pl" id="pl" data-base="piano-generator/">
 <div class="pl-main">
 <button class="pl-play" id="plPlay" type="button" aria-label="Play"><svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
@@ -255,11 +263,16 @@ const PRICE = "19 €";
 <script>
 (function(){
   var cs = document.documentElement.lang === "cs";
-  var S = cs ? {err:"Soubor se nepodařilo načíst.", play:"Přehrát", pause:"Pozastavit", tracks:"skladeb"}
-             : {err:"Could not load the file.", play:"Play", pause:"Pause", tracks:"tracks"};
+  var S = cs ? {err:"Soubor se nepodařilo načíst.", play:"Přehrát", pause:"Pozastavit", tracks:"skladeb",
+                feat:"Hotová skladba", raw:"Jen vygenerováno – bez sound designu", fmeta:"Hotová skladba · sound design a mastering v DZ Master",
+                note:'Tahle skladba je celá z Piano Generatoru. Sound design a mastering jsou udělané přes <a href="https://synthlucida.com/dzmaster/dzmaster-en.html" target="_blank" rel="noopener">DZ Master</a>. Skladby níže jsou jen vygenerované, bez sound designu – tak zní výstup generátoru, než ho zpracuješ ve své DAW.'}
+             : {err:"Could not load the file.", play:"Play", pause:"Pause", tracks:"tracks",
+                feat:"Finished track", raw:"Generated only – no sound design", fmeta:"Finished track · sound design & mastering in DZ Master",
+                note:'This track is made entirely in Piano Generator. Sound design and mastering were done in <a href="https://synthlucida.com/dzmaster/dzmaster-en.html" target="_blank" rel="noopener">DZ Master</a>. The tracks below are generated only, without sound design – this is the raw output you get from the generator before you work on it in your DAW.'};
   var root = document.getElementById("pl"); if (!root) return;
   var BASE = root.getAttribute("data-base");
   var T = [
+    {t:"Autumn Field",    f:"Autumn_Field.mp3",                        feat:true, d:100},
     {t:"Bright Velocity",   f:"Bright_Velocity_Fs_125bpm_837552.mp3",   k:"F\u266F", b:125, d:149},
     {t:"Fields of Thunder", f:"Fields_of_Thunder_Bb_130bpm_702258.mp3", k:"B\u266D", b:130, d:84},
     {t:"Into the Blue",     f:"Into_the_Blue_C_120bpm_25964.mp3",       k:"C",       b:120, d:139},
@@ -273,14 +286,25 @@ const PRICE = "19 €";
   var a = new Audio(); a.preload = "none";
   var idx = -1, dragging = false, rows = [];
   function fmt(s){ s = Math.max(0, Math.round(s||0)); return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2); }
-  function setMeta(i){ var x=T[i]; meta.className="pl-meta"; meta.textContent = x.k+" · "+x.b+" BPM · "+(i+1)+"/"+T.length; }
+  function setMeta(i){ var x=T[i]; meta.className="pl-meta"; meta.textContent = (x.feat ? S.fmeta : x.k+" · "+x.b+" BPM")+" · "+(i+1)+"/"+T.length; }
+  var feat = null;
   T.forEach(function(x,i){
     var li=document.createElement("li"), r=document.createElement("button");
     r.type="button"; r.className="pl-row";
-    r.innerHTML='<span class="pl-n">'+(i+1)+'</span><span class="pl-name"></span><span class="pl-tags"><span>'+x.k+'</span><span>'+x.b+' BPM</span></span><span class="pl-t"><span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i></span>'+fmt(x.d)+'</span>';
+    var tags = x.feat ? '<span class="pl-badge">&#9733; '+S.feat+'</span>' : '<span>'+x.k+'</span><span>'+x.b+' BPM</span>';
+    r.innerHTML='<span class="pl-n">'+(i+1)+'</span><span class="pl-name"></span><span class="pl-tags">'+tags+'</span><span class="pl-t"><span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i></span>'+fmt(x.d)+'</span>';
     r.querySelector(".pl-name").textContent = x.t;
     r.addEventListener("click", function(){ if (i===idx) toggle(); else load(i,true); });
-    li.appendChild(r); list.appendChild(li); rows.push(r);
+    li.appendChild(r);
+    if (x.feat) {
+      li.className = "pl-feat";
+      var n=document.createElement("p"); n.className="pl-feat-note"; n.innerHTML=S.note; li.appendChild(n);
+      feat = li;
+    } else if (feat) {
+      var sep=document.createElement("li"); sep.className="pl-sep"; sep.setAttribute("role","presentation"); sep.textContent=S.raw;
+      list.appendChild(sep); feat = null;
+    }
+    list.appendChild(li); rows.push(r);
   });
   function sync(){
     var p = !a.paused && !a.ended;
