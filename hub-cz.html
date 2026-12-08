@@ -608,6 +608,18 @@ main{padding:30px 0 12px}
 .app-name a{text-decoration:none}
 .app-tag{margin:3px 0 0;color:var(--muted);font-size:.92rem;line-height:1.42}
 .note{display:inline-block;margin-top:7px;font-size:.76rem;line-height:1;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.btn .price{display:inline-flex;align-items:center;height:24px;padding:0 7px;margin-right:-4px;border-radius:999px;font:700 .76rem/1 var(--body);
+  color:#ffe0b3;background:rgba(255,179,107,.2);border:1px solid rgba(255,196,130,.55)}
+.app-actions:has(.price){gap:6px}
+.app-actions:has(.price) .btn-open{padding:0 11px 0 13px;gap:5px}
+.app-actions:has(.price) .btn-ghost{padding:0 9px}
+.app-actions:has(.price) .more{width:34px}
+.app{container-type:inline-size}
+.app.paid{border-color:rgba(255,190,120,.42);background:linear-gradient(160deg,rgba(255,179,107,.10),rgba(12,26,80,.62) 55%);box-shadow:0 0 18px rgba(255,179,107,.10)}
+@media (hover:hover){.app.paid:hover{border-color:rgba(255,205,150,.65);background:linear-gradient(160deg,rgba(255,179,107,.14),rgba(18,36,100,.7) 55%)}}
+.app.paid .tile{position:relative}
+.app.paid .tile::after{content:"$";position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  font:800 .72rem/1 var(--body);color:#3b2200;background:linear-gradient(135deg,#ffd48f,#ffb36b);box-shadow:0 0 0 2px rgba(12,26,80,.9)}
 .pin{width:40px;height:40px;margin:-6px -6px 0 0;border:0;border-radius:10px;background:transparent;color:var(--faint);
   display:grid;place-items:center;cursor:pointer;transition:color .2s}
 .pin svg path{fill:none;transition:fill .2s}
@@ -636,6 +648,7 @@ main{padding:30px 0 12px}
 .app.open .app-more>div{visibility:visible;transition-delay:0s}
 .app-more p{margin:6px 0 6px;padding-left:56px;color:var(--muted);font-size:.93rem;line-height:1.55}
 @media (max-width:379px){.app-actions,.app-more p{padding-left:0}}
+@container (max-width:339px){.app-actions,.app-more p{padding-left:0}}
 
 /* category colours */
 .c-relax {--t1:rgba(139,123,255,.42);--t2:rgba(62,198,224,.24);--tb:rgba(160,146,255,.45);--dot:linear-gradient(180deg,#9d8cff,#3ec6e0)}
@@ -1028,8 +1041,8 @@ var APPS = [
   {id:'pianogenerator', cat:'music', icon:'🎼',
    name:both('Piano Generator'),
    open:both('https://uklidnito.gumroad.com/l/pianogenerator'),
-   openLabel:{cs:'Koupit na Gumroadu', en:'Buy on Gumroad'}, ext:true,
-   badge:{cs:'placená · 19 €', en:'paid · €19'},
+   openLabel:{cs:'Koupit', en:'Buy'}, ext:true,
+   badge:{cs:'19 €', en:'€19'},
    info:{cs:S+'piano-generator-landing-cz.html', en:S+'piano-generator-landing.html'},
    tag:{cs:'Generátor klavírních MIDI skladeb pro Windows.',
         en:'A piano MIDI composition generator for Windows.'},
@@ -1251,11 +1264,10 @@ function rowHTML(a, scope){
   var info = a.info ? L(a.info) : null;
   var detId = 'd-' + key;
   var note = (a.csOnly && lang === 'en') ? '<span class="note">' + esc(t('csOnly')) + '</span>' : '';
-  if (a.badge) note += '<span class="note">' + esc(L(a.badge)) + '</span>';
   var openTxt = a.openLabel ? L(a.openLabel) : t('open');
   var ext = a.ext ? ' target="_blank" rel="noopener"' : '';
   return '' +
-  '<li class="app c-' + a.cat + (isOpen ? ' open' : '') + '">' +
+  '<li class="app c-' + a.cat + (a.badge ? ' paid' : '') + (isOpen ? ' open' : '') + '">' +
     '<div class="app-top">' +
       '<span class="tile" aria-hidden="true">' + a.icon + '</span>' +
       '<div class="app-txt">' +
@@ -1265,7 +1277,7 @@ function rowHTML(a, scope){
       pinBtn(a, key) +
     '</div>' +
     '<div class="app-actions">' +
-      '<a class="btn btn-open" href="' + esc(L(a.open)) + '"' + ext + ' data-app="' + a.id + '" aria-label="' + esc(openTxt + ' ' + L(a.name)) + '">' + esc(openTxt) + '</a>' +
+      '<a class="btn btn-open" href="' + esc(L(a.open)) + '"' + ext + ' data-app="' + a.id + '" aria-label="' + esc(openTxt + ' ' + L(a.name)) + '">' + esc(openTxt) + (a.badge ? '<span class="price">' + esc(L(a.badge)) + '</span>' : '') + '</a>' +
       (info ? '<a class="btn btn-ghost" href="' + esc(info) + '" data-app="' + a.id + '" aria-label="' + esc(t('about') + ': ' + L(a.name)) + '">' + esc(t('about')) + '</a>' : '') +
       '<button type="button" class="more" data-more="' + key + '" data-fk="more-' + key + '" aria-expanded="' + isOpen + '" aria-controls="' + detId + '" aria-label="' + esc(t(isOpen ? 'less' : 'more') + ': ' + L(a.name)) + '" title="' + esc(t(isOpen ? 'less' : 'more')) + '">' + CHEV + '</button>' +
     '</div>' +
