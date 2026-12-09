@@ -618,6 +618,20 @@ main{padding:30px 0 12px}
 .app.paid{border-color:rgba(255,190,120,.42);background:linear-gradient(160deg,rgba(255,179,107,.10),rgba(12,26,80,.62) 55%);box-shadow:0 0 18px rgba(255,179,107,.10)}
 @media (hover:hover){.app.paid:hover{border-color:rgba(255,205,150,.65);background:linear-gradient(160deg,rgba(255,179,107,.14),rgba(18,36,100,.7) 55%)}}
 .app.paid .tile{position:relative}
+/* nalepka „Koupit přes Gumroad“ – šikmo vedle tlačítka O appce */
+.sticker{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;margin-left:auto;padding:5px 11px 6px;min-height:36px;
+  border-radius:8px;text-decoration:none;text-align:center;color:#3b2200;background:linear-gradient(135deg,#ffe2ad,#ffb36b);
+  box-shadow:0 0 0 2px rgba(255,255,255,.88),0 3px 9px rgba(0,0,0,.4);transform:rotate(-7deg);transform-origin:50% 60%;transition:transform .2s ease,box-shadow .2s ease}
+.sticker span{font:700 .58rem/1.1 var(--body);letter-spacing:.07em;text-transform:uppercase;opacity:.82}
+.sticker b{font:800 .86rem/1.1 var(--body);letter-spacing:.01em}
+.sticker::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:0 0 8px 0;
+  background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.92) 50%,#f1d9b0 100%);box-shadow:-1px -1px 2px rgba(0,0,0,.18)}
+.sticker:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media (hover:hover){.sticker:hover{transform:rotate(-3deg) scale(1.06);box-shadow:0 0 0 2px #fff,0 5px 14px rgba(0,0,0,.5)}}
+@media (prefers-reduced-motion:reduce){.sticker{transition:none}}
+.app-actions .more{margin-left:0}
+.app-actions .sticker+.more{margin-left:4px}
+@container (max-width:430px){.app-actions .sticker{order:3;margin-top:2px;margin-right:4px}.app-actions .sticker+.more{margin-left:0}.app-actions:has(.sticker) .more{margin-left:auto;order:2}}
 .app.paid .tile::after{content:"$";position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
   font:800 .72rem/1 var(--body);color:#3b2200;background:linear-gradient(135deg,#ffd48f,#ffb36b);box-shadow:0 0 0 2px rgba(12,26,80,.9)}
 .pin{width:40px;height:40px;margin:-6px -6px 0 0;border:0;border-radius:10px;background:transparent;color:var(--faint);
@@ -1043,6 +1057,7 @@ var APPS = [
    open:both('https://uklidnito.gumroad.com/l/pianogenerator'),
    openLabel:{cs:'Koupit', en:'Buy'}, ext:true,
    badge:{cs:'19 €', en:'€19'},
+   sticker:{cs:'Koupit přes Gumroad', en:'Buy via Gumroad'},
    info:{cs:S+'piano-generator-landing-cz.html', en:S+'piano-generator-landing.html'},
    tag:{cs:'Generátor klavírních MIDI skladeb pro Windows.',
         en:'A piano MIDI composition generator for Windows.'},
@@ -1259,6 +1274,11 @@ function pinBtn(a, key){
   return '<button type="button" class="pin" data-pin="' + a.id + '" data-fk="pin-' + key + '" aria-pressed="' + on + '" aria-label="' + esc(label) + '" title="' + esc(t(on ? 'unpin' : 'pin')) + '">' + STAR + '</button>';
 }
 
+function stickerHTML(a){
+  var s = L(a.sticker), i = s.lastIndexOf(' ');
+  return '<a class="sticker" href="' + esc(L(a.open)) + '" target="_blank" rel="noopener" data-app="' + a.id + '" aria-label="' + esc(s + ': ' + L(a.name)) + '"><span>' + esc(s.slice(0, i)) + '</span><b>' + esc(s.slice(i + 1)) + '</b></a>';
+}
+
 function rowHTML(a, scope){
   var key = scope + '-' + a.id;
   var isOpen = !!expanded[key];
@@ -1280,6 +1300,7 @@ function rowHTML(a, scope){
     '<div class="app-actions">' +
       '<a class="btn btn-open" href="' + esc(L(a.open)) + '"' + ext + ' data-app="' + a.id + '" aria-label="' + esc(openTxt + ' ' + L(a.name)) + '">' + esc(openTxt) + (a.badge ? '<span class="price">' + esc(L(a.badge)) + '</span>' : '') + '</a>' +
       (info ? '<a class="btn btn-ghost" href="' + esc(info) + '" data-app="' + a.id + '" aria-label="' + esc(t('about') + ': ' + L(a.name)) + '">' + esc(t('about')) + '</a>' : '') +
+      (a.sticker ? stickerHTML(a) : '') +
       '<button type="button" class="more" data-more="' + key + '" data-fk="more-' + key + '" aria-expanded="' + isOpen + '" aria-controls="' + detId + '" aria-label="' + esc(t(isOpen ? 'less' : 'more') + ': ' + L(a.name)) + '" title="' + esc(t(isOpen ? 'less' : 'more')) + '">' + CHEV + '</button>' +
     '</div>' +
     '<div class="app-more" id="' + detId + '"><div><p>' + esc(L(a.detail)) + '</p></div></div>' +
