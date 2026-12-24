@@ -865,6 +865,16 @@ html.xmas .xgift{display:block}
 #xgModeBtn{min-width:13em}
 .xgift-ctrl button:hover{border-color:rgba(255,211,138,.5)}
 .xgift-ctrl button[aria-pressed="true"]{border-color:rgba(255,211,138,.6);background:rgba(255,200,110,.12);color:#ffe2ad}
+/* přehrávač zvonečků – součást dárku, takže se skrývá a ukazuje spolu s ním */
+.xgift-player{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.xgift-player-title{flex:0 0 100%;color:var(--muted);font:600 .8rem/1.2 var(--body)}
+.xgift-player button{min-height:36px;padding:7px 16px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.04);color:var(--text);font:500 .8rem/1 var(--body);white-space:nowrap;cursor:pointer}
+.xgift-player button:hover{border-color:rgba(255,211,138,.5)}
+.xgift-player button[aria-pressed="true"]{border-color:rgba(255,211,138,.6);background:rgba(255,200,110,.12);color:#ffe2ad}
+.xgift-vol{display:inline-flex;align-items:center;gap:8px;min-height:36px;color:var(--muted);font-size:.9rem}
+.xgift-vol input{width:120px;height:28px;margin:0;accent-color:#ffd38a;cursor:pointer}
+.xgift-err{flex:0 0 100%;margin:0;color:#ffb3b3;font-size:.8rem}
+.xgift-err[hidden]{display:none}
 /* světýlka: levné animace jen opacity, běží jen když je panel otevřený */
 .xg-bulb .glass{opacity:.35}
 .xg-bulb .halo{opacity:0}
@@ -1052,6 +1062,14 @@ html.xmas .xmas-ice{display:block;position:absolute;left:0;right:0;top:calc(100%
           <button type="button" id="xgLightsBtn" aria-pressed="true">💡 Světýlka</button>
           <button type="button" id="xgModeBtn"></button>
           <button type="button" id="xgClearBtn">Sundat ozdoby</button>
+        </div>
+        <div class="xgift-player" role="group" aria-label="Vánoční zvonečky">
+          <span class="xgift-player-title">🔔 Vánoční zvonečky</span>
+          <button type="button" id="xgPlay" aria-pressed="false">▶ Přehrát</button>
+          <button type="button" id="xgStop">■ Stop</button>
+          <label class="xgift-vol"><span aria-hidden="true">🔊</span><input type="range" id="xgVol" min="0" max="100" step="1" value="60" aria-label="Hlasitost"></label>
+          <p class="xgift-err" id="xgErr" role="alert" hidden>Zvuk se nepodařilo načíst.</p>
+          <audio id="xgAudio" src="Christmas_Bells.mp3" preload="none"></audio>
         </div>
       </div>
     </section>
@@ -2387,6 +2405,47 @@ btn.addEventListener('click', function(){
   syncCombo();
   if (open) setTimeout(function(){ root.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60);
 });
+})();
+</script>
+<script>
+/* Zvonečky v dárku: soubor se stáhne až po kliknutí na Play (preload="none").
+   Zastaví se po zavření dárku i po vypnutí vánoční atmosféry. */
+(function(){
+var root = document.getElementById('xgift'), audio = document.getElementById('xgAudio'); if (!root || !audio) return;
+var play = document.getElementById('xgPlay'), stopBtn = document.getElementById('xgStop');
+var vol = document.getElementById('xgVol'), err = document.getElementById('xgErr');
+var KEY = 'synthlucida_hub_bells_vol', ctx = null, gain = null;
+/* iPhone a iPad neumí měnit audio.volume – tam hlasitost řídí Web Audio */
+var probe = document.createElement('audio'); probe.volume = 0.5;
+var needGain = probe.volume !== 0.5;
+try { var s = localStorage.getItem(KEY); if (s !== null && isFinite(+s)) vol.value = Math.max(0, Math.min(100, +s)); } catch(e){}
+function setVol(){ var v = vol.value / 100; if (gain) gain.gain.value = v; else if (!needGain) audio.volume = v; }
+function mark(on){ play.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+function stop(){ audio.pause(); try { audio.currentTime = 0; } catch(e){} mark(false); }
+function fail(){ mark(false); err.hidden = false; }
+play.addEventListener('click', function(){
+  err.hidden = true;
+  if (needGain && !gain) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { try { ctx = new AC(); gain = ctx.createGain(); ctx.createMediaElementSource(audio).connect(gain); gain.connect(ctx.destination); } catch(e){ gain = null; } }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+  }
+  if (ctx && ctx.state !== 'running') ctx.resume();
+  if (audio.error) audio.load();
+  setVol(); mark(true);
+  var p = audio.play();
+  if (p && p.catch) p.catch(function(e){ if (e.name !== 'AbortError') fail(); });
+});
+stopBtn.addEventListener('click', stop);
+vol.addEventListener('input', function(){ setVol(); try { localStorage.setItem(KEY, vol.value); } catch(e){} });
+audio.addEventListener('play', function(){ mark(true); });
+audio.addEventListener('pause', function(){ mark(false); });
+audio.addEventListener('ended', stop);
+audio.addEventListener('error', fail);
+document.getElementById('xgiftBtn').addEventListener('click', function(){ if (!root.classList.contains('open')) stop(); });
+new MutationObserver(function(){ if (!document.documentElement.classList.contains('xmas')) stop(); })
+  .observe(document.documentElement, {attributes:true, attributeFilter:['class']});
+setVol();
 })();
 </script>
 </body>
